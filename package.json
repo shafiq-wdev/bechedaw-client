@@ -1,12 +1,19 @@
 {
+<<<<<<< HEAD
   "name": "bechedaw-server",
   "version": "0.1.0",
   "private": true,
   "type": "module",
+=======
+  "name": "bechedaw-client",
+  "version": "0.1.0",
+  "private": true,
+>>>>>>> a6d70235ce37421d0db1806f42cf5d695045fd4f
   "engines": {
     "node": ">=24.0.0"
   },
   "scripts": {
+<<<<<<< HEAD
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
     "start": "node dist/index.js",
@@ -45,5 +52,41 @@
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
+=======
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^7.0.22",
+    "@tanstack/react-query": "^5.108.9",
+    "better-auth": "^1.7.31",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.94.0",
+    "mongodb": "^7.10.1",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "tailwind-merge": "^3.7.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~5.9.3"
+>>>>>>> a6d70235ce37421d0db1806f42cf5d695045fd4f
   }
 }
