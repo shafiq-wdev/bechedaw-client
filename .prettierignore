@@ -12,4 +12,8 @@ coverage
 package-lock.json
 next-env.d.ts
 public
+<<<<<<< HEAD
 >>>>>>> a6d70235ce37421d0db1806f42cf5d695045fd4f
+=======
+.env.example
+>>>>>>> 921dae0 (Approved Architechture)
