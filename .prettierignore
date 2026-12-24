@@ -1,9 +1,3 @@
-<<<<<<< HEAD
-dist
-node_modules
-coverage
-package-lock.json
-=======
 .next
 node_modules
 out
@@ -12,8 +6,16 @@ coverage
 package-lock.json
 next-env.d.ts
 public
-<<<<<<< HEAD
->>>>>>> a6d70235ce37421d0db1806f42cf5d695045fd4f
-=======
 .env.example
->>>>>>> 921dae0 (Approved Architechture)
+# Stale Express scaffold files tracked in this nested repo; not part of the Next.js client.
+/src/app.ts
+/src/index.ts
+/src/config/database.ts
+/src/config/env.ts
+/src/lib/app-error.ts
+/src/lib/logger.ts
+/src/middleware
+/src/modules
+/src/routes
+/vitest.config.ts
+/tests

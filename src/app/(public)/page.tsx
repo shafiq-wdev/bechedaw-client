@@ -1,16 +1,18 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
-import { CategoryGrid } from '@/components/listings/category-grid';
-import { ProductGrid } from '@/components/listings/product-grid';
 import { HeroArt } from '@/components/shared/hero-art';
 import { MotionReveal } from '@/components/shared/motion-reveal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { homeCategories, homeSteps, homeValues, sampleListings } from '@/config/home';
-import type { ProductCardData } from '@/types/listing';
+import { homeSteps, homeValues } from '@/config/home';
+import { FeaturedListingsSection } from '@/features/home/components/featured-listings-section';
+import {
+  CategoryGridSkeleton,
+  FeaturedListingsSkeleton,
+} from '@/features/home/components/home-skeletons';
+import { PopularCategoriesSection } from '@/features/home/components/popular-categories-section';
 import { cn } from '@/lib/utils/cn';
-
-const previewListings: readonly ProductCardData[] = sampleListings;
 
 const heroHighlights = ['Approved sellers', 'Moderated listings', 'Reviews from buyers'] as const;
 
@@ -105,13 +107,13 @@ export default function HomePage() {
               </Link>
             </Button>
           </div>
-          <MotionReveal>
-            <CategoryGrid categories={homeCategories} />
-          </MotionReveal>
+          <Suspense fallback={<CategoryGridSkeleton />}>
+            <PopularCategoriesSection />
+          </Suspense>
         </div>
       </section>
 
-      {/* Featured listings preview (HOME-05–HOME-07 structure) */}
+      {/* Featured listings (HOME-05–HOME-07) */}
       <section aria-labelledby="featured-heading" className="section-y pt-4 sm:pt-6 lg:pt-8">
         <div className="page-container">
           <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -124,7 +126,8 @@ export default function HomePage() {
                 Featured listings
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-                A preview of how real listings will look once the marketplace catalogue opens.
+                A hand-picked selection of approved, featured finds from sellers across the
+                community.
               </p>
             </div>
             <Button asChild variant="ghost" size="sm" className="self-start sm:self-auto">
@@ -134,13 +137,9 @@ export default function HomePage() {
               </Link>
             </Button>
           </div>
-          <MotionReveal>
-            <ProductGrid items={previewListings} priorityCount={0} />
-          </MotionReveal>
-          <p className="mt-5 text-xs leading-relaxed text-muted-foreground">
-            Preview cards show illustrative items. Live featured listings will load from the
-            marketplace catalogue and fall back to an empty state when none are available.
-          </p>
+          <Suspense fallback={<FeaturedListingsSkeleton />}>
+            <FeaturedListingsSection />
+          </Suspense>
         </div>
       </section>
 

@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   Bike,
   BookOpen,
-  Camera,
   CreditCard,
   Laptop,
   ListChecks,
@@ -27,7 +26,10 @@ export interface HomeCategory {
   readonly tone: CategoryTone;
 }
 
-/** Illustrative category cards (HOME-09); wired to active categories in Phase 4. */
+/**
+ * Illustrative category cards for the preview `/categories` and `/listings`
+ * shells. The homepage loads active categories from `GET /categories`.
+ */
 export const homeCategories: readonly HomeCategory[] = [
   {
     slug: 'electronics',
@@ -70,76 +72,6 @@ export const homeCategories: readonly HomeCategory[] = [
     description: 'Reliable appliances for a simpler everyday routine.',
     icon: WashingMachine,
     tone: 'sage',
-  },
-];
-
-/** Sample listing content shown on the Phase 1 home preview (HOME-05/HOME-06). */
-export interface SampleListing {
-  readonly id: string;
-  readonly title: string;
-  readonly description: string;
-  readonly price: number;
-  readonly currency: string;
-  readonly category: string;
-  readonly condition: string;
-  readonly location: string;
-  readonly icon: LucideIcon;
-  readonly tone: CategoryTone;
-  readonly isPreview: true;
-}
-
-export const sampleListings: readonly SampleListing[] = [
-  {
-    id: 'preview-film-camera',
-    title: 'Vintage film camera kit',
-    description: '35mm rangefinder with a 50mm lens, working meter and original strap.',
-    price: 24500,
-    currency: 'BDT',
-    category: 'Electronics',
-    condition: 'Like new',
-    location: 'Dhanmondi, Dhaka',
-    icon: Camera,
-    tone: 'sage',
-    isPreview: true,
-  },
-  {
-    id: 'preview-armchair',
-    title: 'Scandinavian armchair',
-    description: 'Solid wood frame with a freshly cleaned oatmeal linen cover.',
-    price: 15000,
-    currency: 'BDT',
-    category: 'Furniture',
-    condition: 'Good',
-    location: 'Gulshan, Dhaka',
-    icon: Armchair,
-    tone: 'accent',
-    isPreview: true,
-  },
-  {
-    id: 'preview-classics-set',
-    title: 'Hardback classics set',
-    description: 'Twelve classic novels in matching clothbound editions.',
-    price: 2800,
-    currency: 'BDT',
-    category: 'Books',
-    condition: 'Like new',
-    location: 'Uttara, Dhaka',
-    icon: BookOpen,
-    tone: 'pine',
-    isPreview: true,
-  },
-  {
-    id: 'preview-city-bicycle',
-    title: 'Compact city bicycle',
-    description: 'Steel frame, seven gears and fresh tyres after a full service.',
-    price: 21000,
-    currency: 'BDT',
-    category: 'Vehicles',
-    condition: 'Good',
-    location: 'Banani, Dhaka',
-    icon: Bike,
-    tone: 'highlight',
-    isPreview: true,
   },
 ];
 

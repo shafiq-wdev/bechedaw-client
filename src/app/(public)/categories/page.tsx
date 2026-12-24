@@ -4,12 +4,23 @@ import { CategoryGrid } from '@/components/listings/category-grid';
 import { PageHero } from '@/components/shared/page-hero';
 import { Button } from '@/components/ui/button';
 import { homeCategories } from '@/config/home';
+import type { CategoryCardData } from '@/types/category';
 
 export const metadata: Metadata = {
   title: 'Categories',
   description:
     'Explore marketplace categories on Bechedaw.com — from electronics and furniture to books, fashion and home appliances.',
 };
+
+/** Preview category tiles until this page is wired to `GET /categories`. */
+const previewCategories: readonly CategoryCardData[] = homeCategories.map((category) => ({
+  id: category.slug,
+  name: category.name,
+  description: category.description,
+  href: `/listings?category=${encodeURIComponent(category.slug)}`,
+  icon: category.icon,
+  tone: category.tone,
+}));
 
 export default function CategoriesPage() {
   return (
@@ -36,7 +47,7 @@ export default function CategoriesPage() {
             </p>
           </div>
 
-          <CategoryGrid categories={homeCategories} />
+          <CategoryGrid categories={previewCategories} />
 
           <div className="mt-2 flex flex-wrap gap-3">
             <Button asChild>
