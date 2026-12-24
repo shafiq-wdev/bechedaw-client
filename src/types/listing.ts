@@ -4,6 +4,9 @@ import type { CategoryTone } from '@/config/home';
 /** Condition values returned by the public listing DTOs. */
 export type ListingCondition = 'new' | 'like-new' | 'used' | 'refurbished';
 
+/** Listing statuses returned by owner/admin preview DTOs. */
+export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'sold' | 'active';
+
 export interface ListingCategorySummaryDto {
   readonly id: string;
   readonly name: string;
@@ -38,6 +41,26 @@ export interface ListingCardDto {
   readonly isFeatured: boolean;
   readonly views: number;
   readonly createdAt: string;
+}
+
+export interface ListingDetailSellerSummaryDto extends ListingCardSellerSummaryDto {
+  readonly businessName: string | null;
+  readonly profileImage: string | null;
+  readonly location: string | null;
+}
+
+/** Full listing detail returned by `GET /listings/:id` (viewer-aware). */
+export interface ListingDetailDto extends Omit<ListingCardDto, 'seller'> {
+  readonly description: string;
+  readonly images: readonly string[];
+  readonly categoryId: string;
+  readonly seller: ListingDetailSellerSummaryDto;
+  readonly updatedAt: string;
+  /** Present only for the listing owner or an admin previewing a non-public listing. */
+  readonly status?: ListingStatus;
+  readonly rejectionReason?: string | null;
+  readonly isInWishlist: boolean;
+  readonly canBuy: boolean;
 }
 
 /**

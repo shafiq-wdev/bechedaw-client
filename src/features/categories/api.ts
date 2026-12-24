@@ -14,3 +14,12 @@ export async function getPopularCategories(): Promise<CategoryCardData[]> {
   });
   return response.data.map(toCategoryCardData);
 }
+
+/** Raw active category DTOs for backend-driven listing filters. */
+export async function getActiveCategories(): Promise<CategoryDto[]> {
+  const response = await publicApiGet<CategoryDto[]>('/categories', {
+    revalidate: 60,
+    tags: ['categories'],
+  });
+  return response.data.filter((category) => category.isActive);
+}
