@@ -17,6 +17,7 @@ const CONTENT: Record<
     readonly eyebrow: string;
     readonly title: string;
     readonly description: string;
+    readonly note: string;
     readonly icon: LucideIcon;
     readonly planned: readonly string[];
   }
@@ -26,6 +27,7 @@ const CONTENT: Record<
     title: 'Seller tools are on the way',
     description:
       'Your seller account is set up, but listing management, sales and fulfilment screens are not part of this milestone yet.',
+    note: 'In the meantime, you can browse the marketplace. Your seller workspace will grow here as listing and fulfilment tools become available.',
     icon: Store,
     planned: [
       'Create and manage listings with images and pricing',
@@ -38,6 +40,7 @@ const CONTENT: Record<
     title: 'Admin tools are on the way',
     description:
       'Admin operations are not part of this milestone yet. This page will grow into the moderation and management workspace.',
+    note: 'In the meantime, you can browse the marketplace. Admin moderation and management tools will appear here when they are available.',
     icon: Wrench,
     planned: [
       'Review and moderate pending listings',
@@ -84,8 +87,7 @@ export function RoleDashboardPlaceholder({ area }: RoleDashboardPlaceholderProps
             ))}
           </ul>
           <p className="rounded-xl border border-border/80 bg-card px-4 py-3 text-sm leading-relaxed text-muted-foreground shadow-soft">
-            In the meantime you can keep browsing the marketplace, track orders and manage your
-            profile from the buyer dashboard when available on your account.
+            {content.note}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button asChild>
