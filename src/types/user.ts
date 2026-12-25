@@ -26,6 +26,14 @@ export interface UpdateMyProfileInput {
   readonly address?: string | null;
 }
 
+export interface UpdateSellerProfileInput {
+  readonly businessName?: string | null;
+  readonly businessDescription?: string | null;
+  readonly phone?: string | null;
+  readonly profileImage?: string | null;
+  readonly address?: string | null;
+}
+
 export interface SellerApplicationApplicantDto {
   readonly id: string;
   readonly name: string;

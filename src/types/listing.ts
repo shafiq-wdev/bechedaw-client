@@ -4,8 +4,22 @@ import type { CategoryTone } from '@/config/home';
 /** Condition values returned by the public listing DTOs. */
 export type ListingCondition = 'new' | 'like-new' | 'used' | 'refurbished';
 
+export const LISTING_CONDITIONS = ['new', 'like-new', 'used', 'refurbished'] as const;
+
 /** Listing statuses returned by owner/admin preview DTOs. */
 export type ListingStatus = 'pending' | 'approved' | 'rejected' | 'sold' | 'active';
+
+export const LISTING_STATUSES = ['pending', 'approved', 'rejected', 'sold', 'active'] as const;
+
+export const SELLER_LISTING_SORTS = [
+  'newest',
+  'oldest',
+  'price_asc',
+  'price_desc',
+  'views',
+] as const;
+
+export type SellerListingSort = (typeof SELLER_LISTING_SORTS)[number];
 
 export interface ListingCategorySummaryDto {
   readonly id: string;
@@ -41,6 +55,36 @@ export interface ListingCardDto {
   readonly isFeatured: boolean;
   readonly views: number;
   readonly createdAt: string;
+}
+
+/** Seller-owned listing returned by `GET /seller/listings` and mutations. */
+export interface SellerListingDto extends ListingCardDto {
+  readonly description: string;
+  readonly images: readonly string[];
+  readonly categoryId: string;
+  readonly status: ListingStatus;
+  readonly rejectionReason: string | null;
+  readonly updatedAt: string;
+}
+
+export interface CreateListingInput {
+  readonly title: string;
+  readonly description: string;
+  readonly images: string[];
+  readonly price: number;
+  readonly categoryId: string;
+  readonly condition: ListingCondition;
+  readonly location: string;
+}
+
+export type UpdateSellerListingInput = Partial<CreateListingInput>;
+
+export interface ListSellerListingsQuery {
+  readonly status?: ListingStatus;
+  readonly q?: string;
+  readonly sort?: SellerListingSort;
+  readonly page?: number;
+  readonly limit?: number;
 }
 
 export interface ListingDetailSellerSummaryDto extends ListingCardSellerSummaryDto {

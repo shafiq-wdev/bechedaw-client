@@ -63,8 +63,24 @@ function OrdersTableSkeleton() {
   );
 }
 
+interface OrdersListViewProps {
+  /** Base route used for order detail links. Defaults to the buyer dashboard. */
+  readonly ordersBasePath?: string;
+  /** Page title shown in the header. */
+  readonly ordersLabel?: string;
+  readonly ordersEyebrow?: string;
+  readonly ordersDescription?: string;
+}
+
 /** Buyer order list with live status/payment filters, sorting and pagination (ORD-03). */
-export function OrdersListView() {
+export function OrdersListView({
+  ordersBasePath = '/dashboard/user/orders',
+  ordersLabel = 'My Orders',
+  ordersEyebrow = 'Orders',
+  ordersDescription = 'Every order you have placed, with payment and delivery status at a glance.',
+}: OrdersListViewProps = {}) {
+  const normalizedBasePath = ordersBasePath.replace(/\/+$/, '') || '/dashboard/user/orders';
+  const getOrderHref = (orderId: string) => `${normalizedBasePath}/${orderId}`;
   const [statusFilter, setStatusFilter] = useState<OrderStatus | typeof ALL_VALUE>(ALL_VALUE);
   const [paymentFilter, setPaymentFilter] = useState<OrderPaymentStatus | typeof ALL_VALUE>(
     ALL_VALUE,
@@ -115,9 +131,9 @@ export function OrdersListView() {
   return (
     <div className="grid gap-6">
       <DashboardPageHeader
-        eyebrow="Orders"
-        title="My Orders"
-        description="Every order you have placed, with payment and delivery status at a glance."
+        eyebrow={ordersEyebrow}
+        title={ordersLabel}
+        description={ordersDescription}
         actions={
           <Button asChild className="w-full sm:w-auto">
             <Link href="/listings">
@@ -291,7 +307,7 @@ export function OrdersListView() {
                             />
                             <div className="min-w-0">
                               <Link
-                                href={`/dashboard/user/orders/${order.id}`}
+                                href={getOrderHref(order.id)}
                                 className="line-clamp-2 max-w-64 text-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                               >
                                 {order.listing.title}
@@ -316,7 +332,7 @@ export function OrdersListView() {
                         </TableCell>
                         <TableCell className="text-right">
                           <Button asChild variant="outline" size="sm">
-                            <Link href={`/dashboard/user/orders/${order.id}`}>
+                            <Link href={getOrderHref(order.id)}>
                               Details
                               <ArrowUpRight aria-hidden="true" />
                             </Link>
@@ -351,7 +367,7 @@ export function OrdersListView() {
                           {formatOrderReference(order.id)} · {formatDate(order.createdAt)}
                         </p>
                         <Link
-                          href={`/dashboard/user/orders/${order.id}`}
+                          href={getOrderHref(order.id)}
                           className="mt-0.5 block font-display text-lg leading-snug font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                         >
                           {order.listing.title}
@@ -369,7 +385,7 @@ export function OrdersListView() {
                       </span>
                     </div>
                     <Button asChild variant="outline" size="sm" className="mt-3 w-full">
-                      <Link href={`/dashboard/user/orders/${order.id}`}>
+                      <Link href={getOrderHref(order.id)}>
                         View details
                         <ArrowUpRight aria-hidden="true" />
                       </Link>

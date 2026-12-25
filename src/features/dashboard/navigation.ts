@@ -1,7 +1,15 @@
 export type DashboardArea = 'user' | 'seller' | 'admin';
 
 export type DashboardNavIcon =
-  'overview' | 'orders' | 'reviews' | 'seller' | 'profile' | 'marketplace';
+  | 'overview'
+  | 'orders'
+  | 'reviews'
+  | 'seller'
+  | 'profile'
+  | 'marketplace'
+  | 'listings'
+  | 'sales'
+  | 'purchases';
 
 export interface DashboardNavItem {
   readonly label: string;
@@ -37,6 +45,10 @@ export const DASHBOARD_NAV: Record<DashboardArea, readonly DashboardNavItem[]> =
   ],
   seller: [
     { label: 'Overview', href: '/dashboard/seller', icon: 'overview', exact: true },
+    { label: 'My Listings', href: '/dashboard/seller/listings', icon: 'listings' },
+    { label: 'My Sales', href: '/dashboard/seller/sales', icon: 'sales' },
+    { label: 'My Purchases', href: '/dashboard/seller/purchases', icon: 'purchases' },
+    { label: 'Profile Settings', href: '/dashboard/seller/profile', icon: 'profile' },
     { label: 'Browse Listings', href: '/listings', icon: 'marketplace' },
   ],
   admin: [
@@ -60,6 +72,24 @@ export function getDashboardPageLabel(area: DashboardArea, pathname: string): st
     }
     if (pathname.startsWith('/dashboard/user/orders/')) {
       return 'Order details';
+    }
+  }
+
+  if (area === 'seller') {
+    if (pathname === '/dashboard/seller') {
+      return 'Overview';
+    }
+    if (pathname === '/dashboard/seller/listings/create') {
+      return 'Create listing';
+    }
+    if (pathname.startsWith('/dashboard/seller/listings/')) {
+      return 'Edit listing';
+    }
+    if (pathname.startsWith('/dashboard/seller/sales/')) {
+      return 'Sale details';
+    }
+    if (pathname.startsWith('/dashboard/seller/purchases/')) {
+      return 'Purchase details';
     }
   }
 

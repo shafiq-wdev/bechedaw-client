@@ -14,7 +14,9 @@ import {
   Menu,
   MessageSquareText,
   Package,
+  ReceiptText,
   ShieldAlert,
+  ShoppingBag,
   Store,
   Tag,
 } from 'lucide-react';
@@ -37,6 +39,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { pickSessionUser, type SessionUserView } from '@/features/auth/session';
+import { SellerApprovalStatus } from '@/features/seller/components/seller-approval-status';
 import { AUTH_CLEARED_EVENT } from '@/lib/api/client';
 import { authClient } from '@/lib/auth/auth-client';
 import { clearToken } from '@/lib/auth/token-store';
@@ -60,6 +63,9 @@ const NAV_ICONS: Record<DashboardNavIcon, typeof LayoutDashboard> = {
   seller: Store,
   profile: CircleUserRound,
   marketplace: Compass,
+  listings: Tag,
+  sales: ReceiptText,
+  purchases: ShoppingBag,
 };
 
 interface DashboardShellProps {
@@ -152,7 +158,9 @@ function SidebarFooter({ area }: { readonly area: DashboardArea }) {
       <p className="px-3.5 text-xs leading-relaxed text-muted-foreground">
         {area === 'user'
           ? 'Track orders, share reviews and manage your buyer profile.'
-          : 'Some workspace tools are still being built.'}
+          : area === 'seller'
+            ? 'Manage listings, fulfil sales and keep an eye on your shop.'
+            : 'Some workspace tools are still being built.'}
       </p>
     </div>
   );
@@ -251,6 +259,10 @@ export function DashboardShell({ area, children }: DashboardShellProps) {
     );
   }
 
+  if (area === 'seller' && user.sellerStatus !== 'approved') {
+    return <SellerApprovalStatus user={user} onSignOut={handleSignOut} />;
+  }
+
   const displayName = user.name?.trim() || 'Your account';
   const email = user.email ?? '';
 
@@ -320,11 +332,15 @@ export function DashboardShell({ area, children }: DashboardShellProps) {
                   </span>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {area === 'user' ? (
+                {area === 'user' || area === 'seller' ? (
                   <DropdownMenuItem asChild>
-                    <Link href="/dashboard/user/profile">
+                    <Link
+                      href={
+                        area === 'seller' ? '/dashboard/seller/profile' : '/dashboard/user/profile'
+                      }
+                    >
                       <CircleUserRound aria-hidden="true" />
-                      Profile settings
+                      {area === 'seller' ? 'Seller profile' : 'Profile settings'}
                     </Link>
                   </DropdownMenuItem>
                 ) : null}
@@ -390,11 +406,16 @@ export function DashboardShell({ area, children }: DashboardShellProps) {
             />
 
             <div className="mt-auto grid gap-2 border-t border-border/70 pt-4">
-              {area === 'user' ? (
+              {area === 'user' || area === 'seller' ? (
                 <Button asChild variant="outline" className="w-full justify-start">
-                  <Link href="/dashboard/user/profile" onClick={() => setMobileOpen(false)}>
+                  <Link
+                    href={
+                      area === 'seller' ? '/dashboard/seller/profile' : '/dashboard/user/profile'
+                    }
+                    onClick={() => setMobileOpen(false)}
+                  >
                     <CircleUserRound aria-hidden="true" />
-                    Profile settings
+                    {area === 'seller' ? 'Seller profile' : 'Profile settings'}
                   </Link>
                 </Button>
               ) : null}

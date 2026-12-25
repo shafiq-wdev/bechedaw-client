@@ -1,8 +1,8 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { UpdateMyProfileInput, UserProfileDto } from '@/types/user';
-import { getMyProfile, updateMyProfile } from './api';
+import type { UpdateMyProfileInput, UpdateSellerProfileInput, UserProfileDto } from '@/types/user';
+import { getMyProfile, updateMyProfile, updateSellerProfile } from './api';
 
 export const userKeys = {
   all: ['me'] as const,
@@ -21,6 +21,17 @@ export function useUpdateMyProfile() {
 
   return useMutation({
     mutationFn: (input: UpdateMyProfileInput) => updateMyProfile(input),
+    onSuccess: (profile: UserProfileDto) => {
+      queryClient.setQueryData(userKeys.profile(), profile);
+    },
+  });
+}
+
+export function useUpdateSellerProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateSellerProfileInput) => updateSellerProfile(input),
     onSuccess: (profile: UserProfileDto) => {
       queryClient.setQueryData(userKeys.profile(), profile);
     },

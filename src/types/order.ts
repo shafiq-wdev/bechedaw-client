@@ -63,6 +63,33 @@ export interface OrderSummaryDto {
   readonly updatedAt: string;
 }
 
+/** Seller-facing order summary returned by `GET /seller/orders`. */
+export interface SellerOrderSummaryDto {
+  readonly id: string;
+  readonly listing: OrderListingSummaryDto;
+  readonly buyer: OrderBuyerSummaryDto;
+  readonly amount: number;
+  readonly currency: string;
+  readonly status: OrderStatus;
+  readonly paymentStatus: OrderPaymentStatus;
+  readonly canShip: boolean;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface ListSellerOrdersQuery {
+  readonly status?: OrderStatus;
+  readonly paymentStatus?: OrderPaymentStatus;
+  readonly q?: string;
+  readonly sort?: 'newest' | 'oldest';
+  readonly page?: number;
+  readonly limit?: number;
+}
+
+export interface ShipOrderInput {
+  readonly note?: string;
+}
+
 export interface OrderTimelineDto {
   readonly createdAt: string;
   readonly confirmedAt: string | null;

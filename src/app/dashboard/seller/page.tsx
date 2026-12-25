@@ -1,13 +1,13 @@
 ﻿import type { Metadata } from 'next';
-import { RoleDashboardPlaceholder } from '@/features/dashboard/components/role-dashboard-placeholder';
+import { SellerOverview } from '@/features/seller-dashboard/components/overview';
 
 export const metadata: Metadata = {
   title: 'Seller Dashboard',
-  description: 'Seller workspace on Bechedaw.com.',
+  description: 'Manage your listings, sales and orders on Bechedaw.com.',
 };
 
 export default function SellerDashboardPage() {
-  return <RoleDashboardPlaceholder area="seller" />;
+  return <SellerOverview />;
 }
 
 export const dynamic = 'force-dynamic';

@@ -104,10 +104,19 @@ function buildTimeline(order: OrderDetailDto): readonly TimelineEntry[] {
 
 interface OrderDetailViewProps {
   readonly orderId: string;
+  /** Base route used for the back link and error actions. Defaults to the buyer dashboard. */
+  readonly ordersBasePath?: string;
+  /** Label for the link back to the order list. */
+  readonly homeLabel?: string;
 }
 
 /** Buyer order detail with timeline, shipping address, payment info and actions (ORD-04 to ORD-07). */
-export function OrderDetailView({ orderId }: OrderDetailViewProps) {
+export function OrderDetailView({
+  orderId,
+  ordersBasePath = '/dashboard/user/orders',
+  homeLabel = 'Back to orders',
+}: OrderDetailViewProps) {
+  const normalizedBasePath = ordersBasePath.replace(/\/+$/, '') || '/dashboard/user/orders';
   const orderQuery = useBuyerOrder(orderId);
   const [deliverOpen, setDeliverOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -130,8 +139,8 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
         error={notFound ? undefined : orderQuery.error}
         onRetry={notFound ? undefined : () => void orderQuery.refetch()}
         retryLabel="Reload order"
-        homeHref="/dashboard/user/orders"
-        homeLabel="Back to orders"
+        homeHref={normalizedBasePath}
+        homeLabel={homeLabel}
         className="mx-auto w-full max-w-xl"
       />
     );
@@ -150,11 +159,11 @@ export function OrderDetailView({ orderId }: OrderDetailViewProps) {
     <div className="grid gap-6">
       <div className="grid gap-3">
         <Link
-          href="/dashboard/user/orders"
+          href={normalizedBasePath}
           className="inline-flex w-fit items-center gap-2 rounded-sm text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          All orders
+          {homeLabel}
         </Link>
         <DashboardPageHeader
           eyebrow={`Order ${formatOrderReference(order.id)}`}

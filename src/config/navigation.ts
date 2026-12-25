@@ -44,16 +44,25 @@ export function getAccountMenuItems(role: string | null | undefined): readonly A
       : role === 'seller'
         ? '/dashboard/seller'
         : '/dashboard/user';
+  const isSeller = role === 'seller';
 
   return [
     { label: 'Dashboard', href: dashboardHref, icon: 'dashboard' },
-    { label: 'My Orders', href: '/dashboard/user/orders', icon: 'orders' },
+    {
+      label: 'My Orders',
+      href: isSeller ? '/dashboard/seller/purchases' : '/dashboard/user/orders',
+      icon: 'orders',
+    },
     {
       label: 'My Listings',
       href: '/dashboard/seller/listings',
       icon: 'listings',
       sellersOnly: true,
     },
-    { label: 'Profile Settings', href: '/dashboard/user/profile', icon: 'profile' },
+    {
+      label: 'Profile Settings',
+      href: isSeller ? '/dashboard/seller/profile' : '/dashboard/user/profile',
+      icon: 'profile',
+    },
   ];
 }
