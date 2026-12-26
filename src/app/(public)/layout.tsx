@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AssistantLauncher } from '@/features/assistant/components/assistant-launcher';
 import { Footer } from '@/components/layout/footer';
 import { Navbar } from '@/components/layout/navbar';
 
@@ -11,6 +12,7 @@ export default function PublicLayout({ children }: Readonly<{ children: ReactNod
         {children}
       </main>
       <Footer />
+      <AssistantLauncher />
     </div>
   );
 }

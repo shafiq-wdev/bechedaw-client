@@ -8,6 +8,7 @@ export const publicNavItems: readonly NavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Browse Listings', href: '/listings' },
   { label: 'Categories', href: '/categories' },
+  { label: 'Assistant', href: '/assistant' },
   { label: 'About Us', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
