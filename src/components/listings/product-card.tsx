@@ -17,6 +17,10 @@ interface ProductCardProps {
   priority?: boolean;
 }
 
+/** Default placeholder image when a listing has no cover image. */
+const DEFAULT_IMAGE =
+  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect width="400" height="300" fill="%23e5e7eb"%3E%3C/rect%3E%3C/text x="200" y="150" fill="%236b7280" font-size="20" font-family="sans-serif"%3ENo image%3C/text%3E%3C/svg%3E';
+
 /**
  * Marketplace listing card (HOME-06): image, condition, category, title, short
  * description, price, seller location and a View details action. Works with
@@ -54,23 +58,27 @@ export function ProductCard({ listing, className, priority = false }: ProductCar
           imageUrl ? 'bg-muted' : CATEGORY_TONE_PANEL[tone],
         )}
       >
-        {imageUrl ? (
-          <Image
-            src={imageUrl}
-            alt={title}
-            fill
-            priority={priority}
-            sizes="(min-width: 1280px) 22rem, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 92vw"
-            className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center" aria-hidden="true">
-            <span className="absolute -right-8 -bottom-10 size-36 rounded-full bg-current/10" />
-            <span className="absolute top-6 right-9 size-3 rounded-full bg-current/30" />
-            <span className="absolute bottom-7 left-7 size-2 rounded-full bg-current/20" />
-            <Icon className="relative size-16 opacity-80" strokeWidth={1.3} />
-          </div>
-        )}
+        {imageUrl
+          ? (
+              <Image
+                src={imageUrl}
+                alt={title}
+                fill
+                priority={priority}
+                sizes="(min-width: 1280px) 22rem, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 92vw"
+                className="object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
+              />
+            )
+          : (
+              <Image
+                src={DEFAULT_IMAGE}
+                alt={title}
+                fill
+                priority={priority}
+                sizes="(min-width: 1280px) 22rem, (min-width: 1024px) 25vw, (min-width: 640px) 50vw, 92vw"
+                className="object-cover opacity-80"
+              />
+            )}
 
         <div className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5">
           {condition ? (
