@@ -83,7 +83,7 @@ export default async function ListingsPage({ searchParams }: ListingsPageProps) 
 
   const [categoriesResult, listingsResult] = await Promise.allSettled([
     getActiveCategories(),
-    parsed.valid ? getPublicListings(toPublicListingsQuery(parsed.filters)) : Promise.resolve(null),
+    getPublicListings(toPublicListingsQuery(parsed.filters)),
   ]);
 
   const categories: CategoryDto[] =
