@@ -9,7 +9,10 @@ export type DashboardNavIcon =
   | 'marketplace'
   | 'listings'
   | 'sales'
-  | 'purchases';
+  | 'purchases'
+  | 'users'
+  | 'sellers'
+  | 'categories';
 
 export interface DashboardNavItem {
   readonly label: string;
@@ -53,6 +56,10 @@ export const DASHBOARD_NAV: Record<DashboardArea, readonly DashboardNavItem[]> =
   ],
   admin: [
     { label: 'Overview', href: '/dashboard/admin', icon: 'overview', exact: true },
+    { label: 'Users', href: '/dashboard/admin/users', icon: 'users' },
+    { label: 'Sellers', href: '/dashboard/admin/sellers', icon: 'sellers' },
+    { label: 'Listings', href: '/dashboard/admin/listings', icon: 'listings' },
+    { label: 'Categories', href: '/dashboard/admin/categories', icon: 'categories' },
     { label: 'Browse Listings', href: '/listings', icon: 'marketplace' },
   ],
 };

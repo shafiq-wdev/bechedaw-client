@@ -23,6 +23,8 @@ const DEMO_FILES = [
   { relativePath: 'categories/home-living.png', keyword: 'home decor' },
   { relativePath: 'categories/books-hobbies.png', keyword: 'books' },
   { relativePath: 'categories/sports-outdoors.png', keyword: 'sports' },
+  { relativePath: 'categories/books.png', keyword: 'books', photoId: 'LUGuCtvlk1Q' },
+  { relativePath: 'categories/vehicles.png', keyword: 'scooter', photoId: 'EDY1KzDP0a4' },
   // Pinned photo IDs keep these recognisable (generic "iphone"/"macbook"
   // searches can surface unrelated premium artwork).
   { relativePath: 'listings/iphone-13.png', keyword: 'iphone 13', photoId: '9e9PD9blAto' },

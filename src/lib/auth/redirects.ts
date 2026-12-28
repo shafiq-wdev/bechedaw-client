@@ -50,14 +50,39 @@ export function getDashboardPath(role: UserRole | string | null | undefined): st
   return '/dashboard/user';
 }
 
-/** Prefer a safe `next` path, otherwise fall back to the role dashboard. */
+/** True when a `next` path stays inside the dashboard area a role may access. */
+export function isAllowedNextPathForRole(
+  path: string,
+  role: UserRole | string | null | undefined,
+): boolean {
+  if (!isUserRole(role)) {
+    return false;
+  }
+
+  let pathname: string;
+  try {
+    pathname = new URL(path, 'https://bechedaw.invalid').pathname.toLowerCase();
+  } catch {
+    return false;
+  }
+
+  if (pathname === '/unauthorized') {
+    return false;
+  }
+  if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
+    return pathname === `/dashboard/${role}` || pathname.startsWith(`/dashboard/${role}/`);
+  }
+  return true;
+}
+
+/** Prefer a safe `next` path for this role, otherwise fall back to the role dashboard. */
 export function getPostLoginRedirectPath(
   role: UserRole | string | null | undefined,
   sellerStatus?: SellerStatus | string | null,
   next?: string | null,
 ): string {
   const safeNext = sanitizeNextPath(next);
-  if (safeNext !== null) {
+  if (safeNext !== null && isAllowedNextPathForRole(safeNext, role)) {
     return safeNext;
   }
   void sellerStatus;

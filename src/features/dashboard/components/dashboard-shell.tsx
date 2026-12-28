@@ -8,6 +8,7 @@ import {
   ChevronDown,
   CircleUserRound,
   Compass,
+  FolderTree,
   Home,
   LayoutDashboard,
   LogOut,
@@ -19,6 +20,7 @@ import {
   ShoppingBag,
   Store,
   Tag,
+  UsersRound,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { BrandLogo } from '@/components/layout/brand-logo';
@@ -66,6 +68,9 @@ const NAV_ICONS: Record<DashboardNavIcon, typeof LayoutDashboard> = {
   listings: Tag,
   sales: ReceiptText,
   purchases: ShoppingBag,
+  users: UsersRound,
+  sellers: Store,
+  categories: FolderTree,
 };
 
 interface DashboardShellProps {
@@ -160,7 +165,7 @@ function SidebarFooter({ area }: { readonly area: DashboardArea }) {
           ? 'Track orders, share reviews and manage your buyer profile.'
           : area === 'seller'
             ? 'Manage listings, fulfil sales and keep an eye on your shop.'
-            : 'Some workspace tools are still being built.'}
+            : 'Manage users, sellers, listings and categories across the marketplace.'}
       </p>
     </div>
   );

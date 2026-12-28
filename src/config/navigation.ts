@@ -39,16 +39,17 @@ export interface AccountMenuItem extends NavItem {
 
 /** Authenticated navbar dropdown items (NAV-05, NAV-06). */
 export function getAccountMenuItems(role: string | null | undefined): readonly AccountMenuItem[] {
-  const dashboardHref =
-    role === 'admin'
-      ? '/dashboard/admin'
-      : role === 'seller'
-        ? '/dashboard/seller'
-        : '/dashboard/user';
-  const isSeller = role === 'seller';
+  if (role === 'admin') {
+    return [{ label: 'Dashboard', href: '/dashboard/admin', icon: 'dashboard' }];
+  }
 
+  const isSeller = role === 'seller';
   return [
-    { label: 'Dashboard', href: dashboardHref, icon: 'dashboard' },
+    {
+      label: 'Dashboard',
+      href: isSeller ? '/dashboard/seller' : '/dashboard/user',
+      icon: 'dashboard',
+    },
     {
       label: 'My Orders',
       href: isSeller ? '/dashboard/seller/purchases' : '/dashboard/user/orders',
