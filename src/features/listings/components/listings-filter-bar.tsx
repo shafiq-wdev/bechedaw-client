@@ -16,10 +16,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { CategoryDto } from '@/types/category';
+import { LISTINGS_PAGE_SIZE } from '../api';
 import {
   buildListingsHref,
   EMPTY_LISTING_FILTERS,
   LISTING_CONDITION_OPTIONS,
+  LISTING_PAGE_SIZE_OPTIONS,
   LISTING_SORT_OPTIONS,
   type ListingFilterIssue,
   type ListingFilters,
@@ -45,6 +47,7 @@ function toDraft(filters: ListingFilters): FilterDraft {
     condition: filters.condition,
     location: filters.location,
     sort: filters.sort,
+    limit: filters.limit,
   };
 }
 
@@ -57,6 +60,7 @@ function serializeDraft(draft: FilterDraft): string {
     draft.condition,
     draft.location,
     draft.sort,
+    draft.limit,
   ].join('\u001f');
 }
 
@@ -190,6 +194,13 @@ export function ListingsFilterBar({
       href: buildListingsHref({ ...filters, sort: 'newest', page: 1 }),
     });
   }
+  if (filters.limit !== LISTINGS_PAGE_SIZE) {
+    activeChips.push({
+      key: 'limit',
+      label: `${filters.limit} per page`,
+      href: buildListingsHref({ ...filters, limit: LISTINGS_PAGE_SIZE, page: 1 }),
+    });
+  }
 
   const hasAnyDraftValue =
     draft.q.trim().length > 0 ||
@@ -198,7 +209,8 @@ export function ListingsFilterBar({
     draft.maxPrice.trim().length > 0 ||
     draft.condition.length > 0 ||
     draft.location.trim().length > 0 ||
-    draft.sort !== 'newest';
+    draft.sort !== 'newest' ||
+    draft.limit !== LISTINGS_PAGE_SIZE;
 
   return (
     <section
@@ -217,16 +229,41 @@ export function ListingsFilterBar({
             Filter listings
           </h2>
         </div>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={handleClear}
-          disabled={!hasAnyDraftValue && activeChips.length === 0}
-        >
-          <RotateCcw aria-hidden="true" />
-          Clear all
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor="listings-filter-limit"
+              className="text-xs font-medium text-muted-foreground"
+            >
+              Per page
+            </Label>
+            <Select
+              value={String(draft.limit)}
+              onValueChange={(value) => navigateNow({ ...draft, limit: Number(value) })}
+            >
+              <SelectTrigger id="listings-filter-limit" size="sm" className="w-[8.5rem]">
+                <SelectValue placeholder="12 per page" />
+              </SelectTrigger>
+              <SelectContent>
+                {LISTING_PAGE_SIZE_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={String(option.value)}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={handleClear}
+            disabled={!hasAnyDraftValue && activeChips.length === 0}
+          >
+            <RotateCcw aria-hidden="true" />
+            Clear all
+          </Button>
+        </div>
       </div>
 
       {categoriesUnavailable ? (

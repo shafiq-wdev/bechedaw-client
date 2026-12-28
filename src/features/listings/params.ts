@@ -21,6 +21,15 @@ export const LISTING_SORT_OPTIONS: readonly {
   { value: 'popular', label: 'Most popular' },
 ];
 
+export const LISTING_PAGE_SIZE_OPTIONS: readonly {
+  readonly value: number;
+  readonly label: string;
+}[] = [
+  { value: 12, label: '12 per page' },
+  { value: 24, label: '24 per page' },
+  { value: 48, label: '48 per page' },
+];
+
 const OBJECT_ID_PATTERN = /^[0-9a-fA-F]{24}$/;
 const PRICE_PATTERN = /^\d+(?:\.\d+)?$/;
 const MAX_QUERY_TEXT_LENGTH = 100;
@@ -33,6 +42,7 @@ export interface ListingFilters {
   readonly condition: ListingCondition | '';
   readonly location: string;
   readonly sort: ListingSortOption;
+  readonly limit: number;
   readonly page: number;
 }
 
@@ -57,6 +67,7 @@ export const EMPTY_LISTING_FILTERS: ListingFilters = {
   condition: '',
   location: '',
   sort: 'newest',
+  limit: LISTINGS_PAGE_SIZE,
   page: 1,
 };
 
@@ -87,6 +98,12 @@ function parsePage(value: string): number {
   }
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed >= 1 ? parsed : 1;
+}
+
+function parsePageSize(value: string): number {
+  const parsed = Number(value);
+  const match = LISTING_PAGE_SIZE_OPTIONS.find((option) => option.value === parsed);
+  return match?.value ?? LISTINGS_PAGE_SIZE;
 }
 
 function parsePrice(value: string): { readonly raw: string; readonly valid: boolean } {
@@ -160,6 +177,7 @@ export function parseListingSearchParams(
 
   const location = firstValue(params.location).trim().slice(0, MAX_QUERY_TEXT_LENGTH);
   const sort = parseSort(firstValue(params.sort).trim());
+  const limit = parsePageSize(firstValue(params.limit).trim());
   const page = parsePage(firstValue(params.page).trim());
 
   const filters: ListingFilters = {
@@ -170,6 +188,7 @@ export function parseListingSearchParams(
     condition: conditionResult.value,
     location,
     sort,
+    limit,
     page,
   };
 
@@ -220,6 +239,9 @@ export function buildListingsHref(filters: Partial<ListingFilters> = {}): string
   if (filters.sort !== undefined && filters.sort !== 'newest') {
     params.set('sort', filters.sort);
   }
+  if (filters.limit !== undefined && filters.limit !== LISTINGS_PAGE_SIZE) {
+    params.set('limit', String(filters.limit));
+  }
   if (filters.page !== undefined && filters.page > 1) {
     params.set('page', String(filters.page));
   }
@@ -239,6 +261,6 @@ export function toPublicListingsQuery(filters: ListingFilters) {
     location: filters.location.length > 0 ? filters.location : undefined,
     sort: filters.sort,
     page: filters.page,
-    limit: LISTINGS_PAGE_SIZE,
+    limit: filters.limit,
   } as const;
 }

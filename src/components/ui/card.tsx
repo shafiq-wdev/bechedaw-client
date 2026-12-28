@@ -1,63 +1,82 @@
-import * as React from 'react';
-import { cn } from '@/lib/utils/cn';
+import { ExternalLink } from 'lucide-react';
 
-function Card({ className, ...props }: React.ComponentProps<'div'>) {
+interface CardProps {
+  title?: string;
+  children: React.ReactNode;
+  className?: string;
+  footer?: React.ReactNode;
+  action?: {
+    label: string;
+    href: string;
+    newWindow?: boolean;
+    onClick?: () => void;
+  };
+}
+
+export interface CardBodyProps {
+  children: React.ReactNode;
+}
+
+export interface CardHeaderProps {
+  title: string;
+  children?: React.ReactNode;
+}
+
+export interface CardTitleProps {
+  children: React.ReactNode;
+}
+
+export interface CardContentProps {
+  children: React.ReactNode;
+}
+
+export function Card({
+  title,
+  children,
+  className,
+  footer,
+  action,
+}: CardProps) {
+  const cardClassName = [
+    'rounded-xl',
+    'bg-background',
+    'border',
+    'border-border',
+    'shadow-sm',
+    'transition-all',
+    'hover:shadow-md',
+    className,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div
-      data-slot="card"
-      className={cn(
-        'flex flex-col gap-5 rounded-2xl border border-border/90 bg-card py-5 text-card-foreground shadow-soft sm:py-6',
-        className,
-      )}
-      {...props}
-    />
+    <div className={cardClassName}>
+      <div className="p-5">
+        {title && (
+          <div className="flex justify-between items-start mb-4">
+            <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+          </div>
+        )}
+        <CardContent>{children}</CardContent>
+      </div>
+    </div>
   );
 }
 
-function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
+export function CardHeader({ title, children }: CardHeaderProps) {
   return (
-    <div
-      data-slot="card-header"
-      className={cn('grid gap-1.5 px-5 sm:px-6', className)}
-      {...props}
-    />
+    <div className="flex justify-between items-start mb-4">
+      <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+      {children && <>{children}</>}
+    </div>
   );
 }
 
-function CardTitle({ className, ...props }: React.ComponentProps<'h3'>) {
-  return (
-    <h3
-      data-slot="card-title"
-      className={cn('font-display text-xl leading-tight tracking-[-0.01em]', className)}
-      {...props}
-    />
-  );
+export function CardTitle({ children }: CardTitleProps) {
+  return <h3 className="text-lg font-semibold text-foreground">{children}</h3>;
 }
 
-function CardDescription({ className, ...props }: React.ComponentProps<'p'>) {
-  return (
-    <p
-      data-slot="card-description"
-      className={cn('text-sm leading-relaxed text-muted-foreground', className)}
-      {...props}
-    />
-  );
+export function CardContent({ children }: CardContentProps) {
+  return <div className="prose max-w-none">{children}</div>;
 }
-
-function CardContent({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div data-slot="card-content" className={cn('flex-1 px-5 sm:px-6', className)} {...props} />
-  );
-}
-
-function CardFooter({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="card-footer"
-      className={cn('flex items-center px-5 sm:px-6', className)}
-      {...props}
-    />
-  );
-}
-
-export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter };

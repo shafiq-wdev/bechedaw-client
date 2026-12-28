@@ -37,6 +37,12 @@ const DEMO_FILES = [
   { relativePath: 'listings/road-bike.png', keyword: 'bicycle' },
   { relativePath: 'listings/acoustic-guitar.png', keyword: 'guitar' },
   { relativePath: 'listings/kindle-paperwhite.png', keyword: 'kindle', photoId: 'GLZtEFMNoo8' },
+  { relativePath: 'listings/ps5-console.png', keyword: 'playstation 5' },
+  { relativePath: 'listings/canon-dslr.png', keyword: 'dslr camera' },
+  { relativePath: 'listings/coffee-table.png', keyword: 'coffee table' },
+  { relativePath: 'listings/textbook-set.png', keyword: 'textbooks' },
+  { relativePath: 'listings/camping-tent.png', keyword: 'camping tent' },
+  { relativePath: 'listings/winter-coat.png', keyword: 'winter coat' },
 ];
 
 // ---------------------------------------------------------------------------

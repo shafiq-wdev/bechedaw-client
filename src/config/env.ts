@@ -25,9 +25,6 @@ const envSchema = z.object({
   BETTER_AUTH_AUDIENCE: optionalString,
 
   PAYMENT_PROVIDER: z.preprocess(emptyToUndefined, z.enum(['stripe', 'sslcommerz']).optional()),
-  AI_PROVIDER: optionalString,
-  GEMINI_API_KEY: optionalString,
-  GEMINI_MODEL: optionalString,
   STORAGE_PROVIDER: optionalString,
 
   ADMIN_SEED_EMAIL: optionalEmail,
