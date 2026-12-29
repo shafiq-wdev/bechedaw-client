@@ -64,8 +64,9 @@ The homepage (`src/app/(public)/page.tsx`) is server-rendered and loads live dat
 
 - **Popular categories (HOME-09):** `GET /categories` -> active categories mapped to `CategoryCardData` for `CategoryGrid` (`src/features/categories/`).
 - **Featured listings (HOME-05-HOME-07):** `GET /listings/featured?limit=8` -> approved, featured public listings mapped to `ProductCardData` for `ProductGrid` (`src/features/listings/`).
-- **States:** each data section has its own Suspense skeleton, empty state and retryable error state so API failures do not take down the hero or the rest of the page. Data sections call `connection()` so they render at request time and are never baked into a build-time shell.
-- **Static sections:** hero (`HeroArt`, Start Selling / Explore Listings CTAs), four-step "How Bechedaw.com Works" (HOME-08), trust pillars (HOME-10) and animated seller CTA (HOME-12). Testimonials are omitted because no approved data source exists (`OQ-03`/`OQ-28`).
+- **Customer testimonials (HOME-11):** `GET /testimonials?page=1&limit=3` -> the homepage renders the testimonials section only when at least one testimonial is available and hides it on empty/error responses (`src/features/testimonials/`).
+- **States:** each data section has its own Suspense boundary and handles empty/error states so API failures do not take down the hero or the rest of the page. Data sections call `connection()` so they render at request time and are never baked into a build-time shell.
+- **Static sections:** hero (`HeroArt`, Start Selling / Explore Listings CTAs), four-step "How Bechedaw.com Works" (HOME-08), trust pillars (HOME-10) and animated seller CTA (HOME-12).
 - **Cards:** `ProductCard` shows image or tone-matched fallback illustration, condition badge, category, seller location, title, short description, price and a View details link to `/listings/:id` (detail page pending Phase 4). `CategoryGrid` links to `/listings?category=<category id>` (browse page wiring pending Phase 4).
 
 ## Authentication architecture
@@ -98,7 +99,6 @@ The homepage (`src/app/(public)/page.tsx`) is server-rendered and loads live dat
 - Contact details (`hello@bechedaw.com`, Dhaka, Bangladesh) and social URLs (`x.com/bechedaw`, Instagram) are placeholders in `src/config/site.ts`.
 - A Terms footer link/page is intentionally omitted pending `OQ-28`.
 - `/listings` (search/filter wiring), `/listings/[id]`, `/categories` and the footer newsletter remain preview shells; `/register?role=seller` is a preview link.
-- Testimonials are omitted from the homepage because no approved data source exists.
 - Without MongoDB available, `/api/auth/get-session` fails in local dev and the navbar falls back to guest controls.
 
 ## Folder structure

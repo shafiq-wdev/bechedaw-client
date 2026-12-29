@@ -114,7 +114,7 @@ export interface HomeValue {
   readonly wide?: boolean;
 }
 
-/** Trust pillars (HOME-10). Testimonials are intentionally omitted pending an approved source. */
+/** Trust pillars (HOME-10). Customer testimonials are loaded dynamically from the API. */
 export const homeValues: readonly HomeValue[] = [
   {
     title: 'Verified Sellers',

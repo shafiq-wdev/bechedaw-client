@@ -12,6 +12,7 @@ import {
   FeaturedListingsSkeleton,
 } from '@/features/home/components/home-skeletons';
 import { PopularCategoriesSection } from '@/features/home/components/popular-categories-section';
+import { TestimonialsSection } from '@/features/home/components/testimonials-section';
 import { cn } from '@/lib/utils/cn';
 
 const heroHighlights = ['Approved sellers', 'Moderated listings', 'Reviews from buyers'] as const;
@@ -247,6 +248,11 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Customer testimonials (HOME-11) */}
+      <Suspense fallback={null}>
+        <TestimonialsSection />
+      </Suspense>
 
       {/* Seller CTA (HOME-12) */}
       <section aria-labelledby="seller-cta-heading" className="pb-16 sm:pb-20 lg:pb-24">
