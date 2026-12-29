@@ -18,11 +18,10 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { OrderSummaryCard } from '@/features/orders/components/order-summary-card';
-import { useBuyerOrders } from '@/features/orders/hooks';
 import { formatOrderReference } from '@/features/orders/presentation';
-import { useMyReviews } from '@/features/reviews/hooks';
 import { useMyProfile } from '@/features/users/hooks';
-import { formatDate } from '@/lib/utils/format';
+import { formatCurrency, formatDate } from '@/lib/utils/format';
+import { useUserDashboardOverview } from '../hooks';
 import { DashboardPageHeader } from './dashboard-page-header';
 
 interface MetricCardProps {
@@ -105,19 +104,16 @@ function RecentReviewsSkeleton() {
   );
 }
 
-/** Buyer overview (ORD-02, WISH-02) built from live profile, orders and review APIs. */
+/** Buyer overview (ORD-02, WISH-02) built from the dashboard overview API. */
 export function UserOverview() {
   const profileQuery = useMyProfile();
-  const ordersQuery = useBuyerOrders({ sort: 'newest', page: 1, limit: 5 });
-  const reviewsQuery = useMyReviews({ sort: 'newest', page: 1, limit: 3 });
+  const overviewQuery = useUserDashboardOverview();
 
   const profile = profileQuery.data;
-  const orders = ordersQuery.data;
-  const reviews = reviewsQuery.data;
-
-  const ordersTotal = orders?.meta.total;
-  const reviewsTotal = reviews?.meta.total;
-  const wishlistCount = profile?.wishlistCount;
+  const overview = overviewQuery.data;
+  const stats = overview?.stats;
+  const recentOrders = overview?.recentOrders;
+  const recentReviews = overview?.recentReviews;
 
   return (
     <div className="grid gap-7">
@@ -135,16 +131,16 @@ export function UserOverview() {
         }
       />
 
-      <section aria-label="Account summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Account summary" className="grid gap-4 sm:grid-cols-3">
         <MetricCard
           label="Total orders"
           icon={Package}
-          loading={ordersQuery.isPending}
-          value={ordersTotal !== undefined ? ordersTotal.toLocaleString('en-US') : null}
+          loading={overviewQuery.isPending}
+          value={stats !== undefined ? stats.totalOrders.toLocaleString('en-US') : null}
           caption={
-            ordersQuery.isError && ordersTotal === undefined
+            overviewQuery.isError && stats === undefined
               ? 'Orders could not be loaded right now.'
-              : ordersTotal === 0
+              : stats?.totalOrders === 0
                 ? 'No orders placed yet.'
                 : 'Orders placed across your account.'
           }
@@ -152,34 +148,29 @@ export function UserOverview() {
         <MetricCard
           label="Total amount spent"
           icon={Wallet}
-          value={null}
-          caption="Not available yet."
-          footnote="The dashboard summary endpoint isn't available, so totals aren't estimated from partial order lists."
-        />
-        <MetricCard
-          label="Reviews written"
-          icon={MessageSquareText}
-          loading={reviewsQuery.isPending}
-          value={reviewsTotal !== undefined ? reviewsTotal.toLocaleString('en-US') : null}
+          loading={overviewQuery.isPending}
+          value={stats !== undefined ? formatCurrency(stats.totalAmountSpent, 'BDT') : null}
           caption={
-            reviewsQuery.isError && reviewsTotal === undefined
-              ? 'Reviews could not be loaded right now.'
-              : reviewsTotal === 0
-                ? 'Review delivered orders to help other buyers.'
-                : 'Reviews shared after delivered orders.'
+            overviewQuery.isError && stats === undefined
+              ? 'Total spending could not be loaded right now.'
+              : stats?.totalAmountSpent === 0
+                ? 'No paid orders yet.'
+                : 'Total paid across your orders.'
           }
+          footnote="Excludes unpaid, failed and refunded orders."
         />
         <MetricCard
           label="Wishlist count"
           icon={Bookmark}
-          loading={profileQuery.isPending}
-          value={wishlistCount !== undefined ? wishlistCount.toLocaleString('en-US') : null}
+          loading={overviewQuery.isPending}
+          value={stats !== undefined ? stats.wishlistCount.toLocaleString('en-US') : null}
           caption={
-            profileQuery.isError && wishlistCount === undefined
+            overviewQuery.isError && stats === undefined
               ? 'Wishlist count could not be loaded right now.'
-              : 'Items saved to your wishlist.'
+              : stats?.wishlistCount === 0
+                ? 'No saved items yet.'
+                : 'Items saved to your wishlist.'
           }
-          footnote="Wishlist management isn't available in this build yet."
         />
       </section>
 
@@ -200,21 +191,21 @@ export function UserOverview() {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-3">
-            {ordersQuery.isPending ? (
+            {overviewQuery.isPending ? (
               <RecentOrdersSkeleton />
-            ) : ordersQuery.isError && orders === undefined ? (
+            ) : overviewQuery.isError && recentOrders === undefined ? (
               <InlineError
                 title="Recent orders could not be loaded"
-                error={ordersQuery.error}
-                onRetry={() => void ordersQuery.refetch()}
+                error={overviewQuery.error}
+                onRetry={() => void overviewQuery.refetch()}
               />
-            ) : ordersQuery.isError ? (
+            ) : overviewQuery.isError ? (
               <InlineError
                 title="Recent orders could not be refreshed"
-                error={ordersQuery.error}
-                onRetry={() => void ordersQuery.refetch()}
+                error={overviewQuery.error}
+                onRetry={() => void overviewQuery.refetch()}
               />
-            ) : orders !== undefined && orders.data.length === 0 ? (
+            ) : recentOrders !== undefined && recentOrders.length === 0 ? (
               <EmptyState
                 icon={ReceiptText}
                 title="No orders yet"
@@ -226,9 +217,9 @@ export function UserOverview() {
                 }
                 className="bg-card/60"
               />
-            ) : orders !== undefined ? (
+            ) : recentOrders !== undefined ? (
               <div className="grid gap-3">
-                {orders.data.map((order) => (
+                {recentOrders.map((order) => (
                   <OrderSummaryCard key={order.id} order={order} />
                 ))}
               </div>
@@ -252,21 +243,21 @@ export function UserOverview() {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-3">
-            {reviewsQuery.isPending ? (
+            {overviewQuery.isPending ? (
               <RecentReviewsSkeleton />
-            ) : reviewsQuery.isError && reviews === undefined ? (
+            ) : overviewQuery.isError && recentReviews === undefined ? (
               <InlineError
                 title="Recent reviews could not be loaded"
-                error={reviewsQuery.error}
-                onRetry={() => void reviewsQuery.refetch()}
+                error={overviewQuery.error}
+                onRetry={() => void overviewQuery.refetch()}
               />
-            ) : reviewsQuery.isError ? (
+            ) : overviewQuery.isError ? (
               <InlineError
                 title="Recent reviews could not be refreshed"
-                error={reviewsQuery.error}
-                onRetry={() => void reviewsQuery.refetch()}
+                error={overviewQuery.error}
+                onRetry={() => void overviewQuery.refetch()}
               />
-            ) : reviews !== undefined && reviews.data.length === 0 ? (
+            ) : recentReviews !== undefined && recentReviews.length === 0 ? (
               <EmptyState
                 icon={MessageSquareText}
                 title="No reviews yet"
@@ -278,9 +269,9 @@ export function UserOverview() {
                 }
                 className="bg-card/60"
               />
-            ) : reviews !== undefined ? (
+            ) : recentReviews !== undefined ? (
               <div className="grid gap-3">
-                {reviews.data.map((review) => (
+                {recentReviews.map((review) => (
                   <article
                     key={review.id}
                     className="grid gap-2.5 rounded-2xl border border-border/80 bg-card p-4 shadow-soft"

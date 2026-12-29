@@ -87,6 +87,33 @@ export function prepareBody(body: unknown, headers: Headers): BodyInit | undefin
   return JSON.stringify(body);
 }
 
+/** Extract a filename from a `Content-Disposition` header, preferring RFC 5987 `filename*`. */
+export function parseContentDispositionFilename(
+  header: string | null | undefined,
+): string | null {
+  if (header === null || header === undefined || header.trim().length === 0) {
+    return null;
+  }
+
+  const extendedMatch = /filename\*\s*=\s*([^;]+)/i.exec(header);
+  if (extendedMatch?.[1] !== undefined) {
+    const raw = extendedMatch[1].trim().replace(/^"|"$/g, '');
+    const encoded = raw.includes("''") ? raw.slice(raw.indexOf("''") + 2) : raw;
+    try {
+      const decoded = decodeURIComponent(encoded).trim();
+      if (decoded.length > 0) {
+        return decoded;
+      }
+    } catch {
+      // Fall back to the plain filename parameter when percent-decoding fails.
+    }
+  }
+
+  const plainMatch = /filename\s*=\s*(?:"([^"]*)"|([^;]+))/i.exec(header);
+  const plain = (plainMatch?.[1] ?? plainMatch?.[2] ?? '').trim();
+  return plain.length > 0 ? plain : null;
+}
+
 export function requestIdFromResponse(response: Response): string | undefined {
   const requestId = response.headers.get('x-request-id')?.trim() ?? '';
   return requestId.length > 0 ? requestId : undefined;

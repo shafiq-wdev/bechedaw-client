@@ -2,7 +2,10 @@ import { clearToken, getToken, refreshToken } from '@/lib/auth/token-store';
 import { sanitizeNextPath } from '@/lib/auth/redirects';
 import { ApiError, isApiError, type ApiErrorDetail } from './errors';
 import {
+  apiErrorFromEnvelope,
   fetchWithNetworkError,
+  invalidResponseError,
+  parseContentDispositionFilename,
   parseSuccessResponse,
   prepareBody,
   buildApiUrl,
@@ -137,11 +140,116 @@ export async function apiRequest<TData, TMeta = unknown, TBody = unknown>(
   return parseSuccessResponse<TData, TMeta>(response);
 }
 
+export interface ApiDownloadResult {
+  readonly blob: Blob;
+  readonly filename: string | null;
+  readonly contentType: string | null;
+}
+
+export type ApiDownloadOptions = Omit<ApiRequestOptions<never>, 'method' | 'body'>;
+
+async function performDownloadRequest(
+  url: string,
+  headers: Headers,
+  options: ApiDownloadOptions,
+  token: string | null,
+): Promise<Response> {
+  const requestHeaders = new Headers(headers);
+  if (token !== null) {
+    requestHeaders.set('Authorization', `Bearer ${token}`);
+  }
+  if (!requestHeaders.has('Accept')) {
+    requestHeaders.set('Accept', '*/*');
+  }
+
+  return fetchWithNetworkError(url, {
+    method: 'GET',
+    headers: requestHeaders,
+    credentials: 'omit',
+    cache: options.cache ?? 'no-store',
+    signal: options.signal,
+  });
+}
+
+async function parseDownloadResponse(response: Response): Promise<ApiDownloadResult> {
+  if (!response.ok) {
+    let apiError: ApiError | null = null;
+    const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';
+    if (contentType.includes('application/json')) {
+      try {
+        apiError = apiErrorFromEnvelope(await response.json(), response);
+      } catch {
+        apiError = null;
+      }
+    }
+    if (apiError !== null) {
+      throw apiError;
+    }
+    throw invalidResponseError(response.status, response, 'The download request failed');
+  }
+
+  let blob: Blob;
+  try {
+    blob = await response.blob();
+  } catch {
+    throw invalidResponseError(response.status, response, 'The downloaded file could not be read');
+  }
+
+  return {
+    blob,
+    filename: parseContentDispositionFilename(response.headers.get('content-disposition')),
+    contentType: response.headers.get('content-type'),
+  };
+}
+
+/**
+ * Download a binary/text file from the API with the same authentication and
+ * token-refresh behavior as `apiRequest`. Non-2xx JSON envelopes become
+ * `ApiError` instances; successful responses return the blob and metadata.
+ */
+export async function apiDownload(
+  path: string,
+  options: ApiDownloadOptions = {},
+): Promise<ApiDownloadResult> {
+  const authRequired = options.auth !== false;
+  const url = buildApiUrl(path, options.query);
+  const headers = new Headers(options.headers);
+
+  let token: string | null = null;
+  if (authRequired) {
+    token = getToken();
+    if (token === null) {
+      token = await refreshToken();
+      if (token === null) {
+        handleAuthFailure();
+        throw new ApiError(401, 'UNAUTHENTICATED', 'Authentication required');
+      }
+    }
+  }
+
+  let response = await performDownloadRequest(url, headers, options, token);
+
+  if (authRequired && response.status === 401) {
+    const refreshedToken = await refreshToken();
+    if (refreshedToken === null) {
+      handleAuthFailure();
+      throw new ApiError(401, 'UNAUTHENTICATED', 'Authentication required');
+    }
+    response = await performDownloadRequest(url, headers, options, refreshedToken);
+    if (response.status === 401) {
+      handleAuthFailure();
+    }
+  }
+
+  return parseDownloadResponse(response);
+}
+
 type OptionsWithoutBody = Omit<ApiRequestOptions<never>, 'method' | 'body'>;
 
 /** Convenience method wrappers around `apiRequest`. */
 export const apiClient = {
   request: apiRequest,
+  download: apiDownload,
   get<TData, TMeta = unknown>(path: string, options: OptionsWithoutBody = {}) {
     return apiRequest<TData, TMeta>(path, { ...options, method: 'GET' });
   },

@@ -1,6 +1,7 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { dashboardKeys } from '@/features/dashboard/hooks';
 import { listingKeys } from '@/features/listings/hooks';
 import type {
   CreateOrderInput,
@@ -70,6 +71,7 @@ export function useCreateOrder() {
     onSuccess: (order) => {
       queryClient.setQueryData(orderKeys.detail(order.id), order);
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.userOverview() });
       // The listing is now reserved, so public listing queries may be stale.
       void queryClient.invalidateQueries({ queryKey: listingKeys.all });
     },
@@ -89,6 +91,7 @@ export function useCancelOrder() {
     onSuccess: (order) => {
       queryClient.setQueryData(orderKeys.detail(order.id), order);
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.userOverview() });
       void queryClient.invalidateQueries({ queryKey: listingKeys.all });
     },
   });
@@ -102,6 +105,7 @@ export function useDeliverOrder() {
     onSuccess: (order: OrderDetailDto) => {
       queryClient.setQueryData(orderKeys.detail(order.id), order);
       void queryClient.invalidateQueries({ queryKey: orderKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.userOverview() });
     },
   });
 }

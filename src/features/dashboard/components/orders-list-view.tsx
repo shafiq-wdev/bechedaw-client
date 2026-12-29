@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowUpRight, PackageSearch, ShoppingBag } from 'lucide-react';
+import { ArrowUpRight, MessageSquareText, PackageCheck, PackageSearch, ShoppingBag } from 'lucide-react';
 import { EmptyState } from '@/components/shared/empty-state';
 import { ErrorState } from '@/components/shared/error-state';
 import { InlineError } from '@/components/shared/inline-error';
@@ -28,16 +28,19 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useBuyerOrders } from '@/features/orders/hooks';
+import { DeliverOrderDialog } from '@/features/orders/components/deliver-order-dialog';
+import { DownloadReceiptButton } from '@/features/orders/components/download-receipt-button';
 import {
   ORDER_PAYMENT_STATUS_OPTIONS,
   ORDER_STATUS_OPTIONS,
   OrderStatusBadge,
   PaymentStatusBadge,
 } from '@/features/orders/components/order-badges';
+import { ReviewOrderDialog } from '@/features/orders/components/review-order-dialog';
 import { formatOrderReference } from '@/features/orders/presentation';
 import { formatCurrency, formatDate } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
-import type { OrderPaymentStatus, OrderStatus } from '@/types/order';
+import type { OrderPaymentStatus, OrderStatus, OrderSummaryDto } from '@/types/order';
 import { DashboardPageHeader } from './dashboard-page-header';
 
 const ORDERS_PAGE_SIZE = 10;
@@ -87,6 +90,8 @@ export function OrdersListView({
   );
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [page, setPage] = useState(1);
+  const [deliverOrder, setDeliverOrder] = useState<OrderSummaryDto | null>(null);
+  const [reviewOrder, setReviewOrder] = useState<OrderSummaryDto | null>(null);
 
   const ordersQuery = useBuyerOrders({
     ...(statusFilter !== ALL_VALUE ? { status: statusFilter } : {}),
@@ -331,12 +336,43 @@ export function OrdersListView({
                           {formatDate(order.createdAt)}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button asChild variant="outline" size="sm">
-                            <Link href={getOrderHref(order.id)}>
-                              Details
-                              <ArrowUpRight aria-hidden="true" />
-                            </Link>
-                          </Button>
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <Button asChild variant="outline" size="sm">
+                              <Link href={getOrderHref(order.id)}>
+                                Details
+                                <ArrowUpRight aria-hidden="true" />
+                              </Link>
+                            </Button>
+                            {order.paymentStatus === 'paid' ? (
+                              <DownloadReceiptButton
+                                orderId={order.id}
+                                variant="ghost"
+                                size="sm"
+                                label="Download receipt"
+                              />
+                            ) : null}
+                            {order.canDeliver ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setDeliverOrder(order)}
+                              >
+                                <PackageCheck aria-hidden="true" />
+                                Mark as delivered
+                              </Button>
+                            ) : null}
+                            {order.canReview ? (
+                              <Button
+                                type="button"
+                                size="sm"
+                                onClick={() => setReviewOrder(order)}
+                              >
+                                <MessageSquareText aria-hidden="true" />
+                                Leave a review
+                              </Button>
+                            ) : null}
+                          </div>
                         </TableCell>
                       </TableRow>
                     ))}
@@ -384,12 +420,46 @@ export function OrdersListView({
                         {formatCurrency(order.amount, order.currency)}
                       </span>
                     </div>
-                    <Button asChild variant="outline" size="sm" className="mt-3 w-full">
-                      <Link href={getOrderHref(order.id)}>
-                        View details
-                        <ArrowUpRight aria-hidden="true" />
-                      </Link>
-                    </Button>
+                    <div className="mt-3 grid gap-2">
+                      <Button asChild variant="outline" size="sm" className="w-full">
+                        <Link href={getOrderHref(order.id)}>
+                          View details
+                          <ArrowUpRight aria-hidden="true" />
+                        </Link>
+                      </Button>
+                      {order.paymentStatus === 'paid' ? (
+                        <DownloadReceiptButton
+                          orderId={order.id}
+                          variant="outline"
+                          size="sm"
+                          className="w-full"
+                          label="Download receipt"
+                        />
+                      ) : null}
+                      {order.canDeliver ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="w-full"
+                          onClick={() => setDeliverOrder(order)}
+                        >
+                          <PackageCheck aria-hidden="true" />
+                          Mark as delivered
+                        </Button>
+                      ) : null}
+                      {order.canReview ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="w-full"
+                          onClick={() => setReviewOrder(order)}
+                        >
+                          <MessageSquareText aria-hidden="true" />
+                          Leave a review
+                        </Button>
+                      ) : null}
+                    </div>
                   </article>
                 ))}
               </div>
@@ -405,6 +475,33 @@ export function OrdersListView({
             </>
           )}
         </div>
+      ) : null}
+
+      {deliverOrder !== null ? (
+        <DeliverOrderDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setDeliverOrder(null);
+            }
+          }}
+          orderId={deliverOrder.id}
+          listingTitle={deliverOrder.listing.title}
+        />
+      ) : null}
+
+      {reviewOrder !== null ? (
+        <ReviewOrderDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setReviewOrder(null);
+            }
+          }}
+          orderId={reviewOrder.id}
+          listingTitle={reviewOrder.listing.title}
+          sellerName={reviewOrder.seller.businessName?.trim() || 'Marketplace seller'}
+        />
       ) : null}
     </div>
   );

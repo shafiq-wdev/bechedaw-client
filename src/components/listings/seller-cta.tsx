@@ -46,7 +46,7 @@ export function SellerCTA({ className }: SellerCTAProps = {}) {
               Start your seller account
             </h3>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Register with the 'Sell' role. You'll get a seller dashboard for your shop and listings. Every seller application is reviewed before listings go live, so buyers know they're buying from verified sellers.
+              Register with the &apos;Sell&apos; role. You&apos;ll get a seller dashboard for your shop and listings. Every seller application is reviewed before listings go live, so buyers know they&apos;re buying from verified sellers.
             </p>
           </div>
 

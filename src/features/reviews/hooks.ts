@@ -1,6 +1,7 @@
 'use client';
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { dashboardKeys } from '@/features/dashboard/hooks';
 import { orderKeys } from '@/features/orders/hooks';
 import type { CreateReviewInput } from '@/types/review';
 import { createReview, getMyReviews, type MyReviewsQuery } from './api';
@@ -37,6 +38,7 @@ export function useCreateReview() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: reviewKeys.mineAll() });
       void queryClient.invalidateQueries({ queryKey: orderKeys.all });
+      void queryClient.invalidateQueries({ queryKey: dashboardKeys.userOverview() });
       void queryClient.invalidateQueries({ queryKey: ['listings', 'reviews'] });
     },
   });

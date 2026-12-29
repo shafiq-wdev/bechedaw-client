@@ -1,4 +1,5 @@
-import { apiClient } from '@/lib/api/client';
+import { apiClient, apiDownload } from '@/lib/api/client';
+import { sanitizeDownloadFilename, triggerBrowserDownload } from '@/lib/utils/download';
 import type { PaginationMeta } from '@/types/common';
 import type {
   CreateOrderInput,
@@ -76,4 +77,18 @@ export async function deliverOrder(orderId: string): Promise<OrderDetailDto> {
     `/orders/${encodeURIComponent(orderId)}/deliver`,
   );
   return response.data;
+}
+
+/** Download the printable HTML receipt for the buyer's paid order. */
+export async function downloadOrderReceipt(
+  orderId: string,
+  signal?: AbortSignal,
+): Promise<string> {
+  const result = await apiDownload(`/orders/${encodeURIComponent(orderId)}/receipt`, { signal });
+  const filename = sanitizeDownloadFilename(
+    result.filename ?? '',
+    `bechedaw-receipt-${orderId}.html`,
+  );
+  triggerBrowserDownload(result.blob, filename);
+  return filename;
 }

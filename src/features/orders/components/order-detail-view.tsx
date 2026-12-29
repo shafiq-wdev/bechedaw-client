@@ -32,6 +32,7 @@ import { formatOrderReference } from '../presentation';
 import { OrderStatusBadge, PaymentStatusBadge } from './order-badges';
 import { CancelOrderDialog } from './cancel-order-dialog';
 import { DeliverOrderDialog } from './deliver-order-dialog';
+import { DownloadReceiptButton } from './download-receipt-button';
 import { OrderDetailSkeleton } from './order-detail-skeleton';
 import { ReviewOrderDialog } from './review-order-dialog';
 
@@ -400,10 +401,18 @@ export function OrderDetailView({
               )}
 
               {order.paymentStatus === 'paid' ? (
-                <FormAlert variant="info" title="Receipt download is not available yet">
-                  Your payment is marked as paid, but receipt downloads are not connected in this
-                  build. Keep this order reference for your records.
-                </FormAlert>
+                <div className="grid gap-2 border-t border-border/70 pt-3">
+                  <p className="text-xs leading-relaxed text-muted-foreground">
+                    Download a printable copy of your payment receipt for your records.
+                  </p>
+                  <DownloadReceiptButton
+                    orderId={order.id}
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                    label="Download receipt"
+                  />
+                </div>
               ) : null}
             </CardContent>
           </Card>
@@ -460,7 +469,7 @@ export function OrderDetailView({
               {order.canDeliver ? (
                 <Button type="button" onClick={() => setDeliverOpen(true)} className="w-full">
                   <PackageCheck aria-hidden="true" />
-                  Confirm delivery
+                  Mark as delivered
                 </Button>
               ) : null}
 
@@ -472,7 +481,7 @@ export function OrderDetailView({
                   className="w-full"
                 >
                   <MessageSquareText aria-hidden="true" />
-                  Write a review
+                  Leave a review
                 </Button>
               ) : null}
 
