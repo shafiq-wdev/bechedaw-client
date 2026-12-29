@@ -1,9 +1,12 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { connection } from 'next/server';
+import { Tags } from 'lucide-react';
 import { CategoryGrid } from '@/components/listings/category-grid';
+import { EmptyState } from '@/components/shared/empty-state';
 import { PageHero } from '@/components/shared/page-hero';
 import { Button } from '@/components/ui/button';
-import { homeCategories } from '@/config/home';
+import { getPopularCategories } from '@/features/categories/api';
 import type { CategoryCardData } from '@/types/category';
 
 export const metadata: Metadata = {
@@ -12,17 +15,18 @@ export const metadata: Metadata = {
     'Explore marketplace categories on Bechedaw.com — from electronics and furniture to books, fashion and home appliances.',
 };
 
-/** Preview category tiles until this page is wired to `GET /categories`. */
-const previewCategories: readonly CategoryCardData[] = homeCategories.map((category) => ({
-  id: category.slug,
-  name: category.name,
-  description: category.description,
-  href: `/listings?category=${encodeURIComponent(category.slug)}`,
-  icon: category.icon,
-  tone: category.tone,
-}));
+export default async function CategoriesPage() {
+  await connection();
 
-export default function CategoriesPage() {
+  let categories: CategoryCardData[] = [];
+  let categoriesFailed = false;
+
+  try {
+    categories = await getPopularCategories();
+  } catch {
+    categoriesFailed = true;
+  }
+
   return (
     <>
       <PageHero
@@ -42,12 +46,41 @@ export default function CategoriesPage() {
               Shop by category
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Category cards below show the planned marketplace sections. Live category data and
-              active listing counts will load from the catalogue as it opens.
+              Browse live marketplace categories and see how many approved listings are waiting in
+              each one.
             </p>
           </div>
 
-          <CategoryGrid categories={previewCategories} />
+          {categoriesFailed ? (
+            <EmptyState
+              icon={Tags}
+              title="Categories could not be loaded"
+              description="We could not load the marketplace categories right now. Please try again in a moment."
+              action={
+                <Button asChild variant="outline">
+                  <Link href="/categories">Try again</Link>
+                </Button>
+              }
+            />
+          ) : categories.length === 0 ? (
+            <EmptyState
+              icon={Tags}
+              title="No categories to browse yet"
+              description="Active marketplace categories will appear here once they are published. In the meantime, explore listings or set up your seller account."
+              action={
+                <>
+                  <Button asChild variant="outline">
+                    <Link href="/listings">Browse listings</Link>
+                  </Button>
+                  <Button asChild>
+                    <Link href="/become-a-seller">Become a seller</Link>
+                  </Button>
+                </>
+              }
+            />
+          ) : (
+            <CategoryGrid categories={categories} />
+          )}
 
           <div className="mt-2 flex flex-wrap gap-3">
             <Button asChild>

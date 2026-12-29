@@ -25,6 +25,8 @@ export interface CategoryCardData {
   readonly name: string;
   readonly description?: string | null;
   readonly href: string;
+  readonly image?: string | null;
+  readonly listingCount?: number;
   readonly icon?: LucideIcon;
   readonly tone?: CategoryTone;
 }

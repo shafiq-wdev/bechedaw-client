@@ -8,6 +8,7 @@ import { EmptyState } from '@/components/shared/empty-state';
 import { PageHero } from '@/components/shared/page-hero';
 import { PaginationNav } from '@/components/shared/pagination-nav';
 import { Button } from '@/components/ui/button';
+import { SellerCTA } from '@/components/listings/seller-cta';
 import { getActiveCategories } from '@/features/categories/api';
 import { getPublicListings } from '@/features/listings/api';
 import { ListingsErrorState } from '@/features/listings/components/listings-error-state';
@@ -228,6 +229,7 @@ export default async function ListingsPage({ searchParams }: ListingsPageProps) 
           )}
         </div>
       </section>
+      <SellerCTA />
     </>
   );
 }

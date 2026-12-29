@@ -9,6 +9,8 @@ export function toCategoryCardData(category: CategoryDto): CategoryCardData {
     name: category.name,
     description: category.description,
     href: `/listings?category=${encodeURIComponent(category.id)}`,
+    image: category.image,
+    listingCount: category.listingCount,
     icon: presentation.icon,
     tone: presentation.tone,
   };
