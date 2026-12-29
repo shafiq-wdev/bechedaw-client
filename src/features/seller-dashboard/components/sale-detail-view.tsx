@@ -8,6 +8,7 @@ import {
   CreditCard,
   MapPin,
   MessageSquareText,
+  PackageCheck,
   ReceiptText,
   Truck,
   UserRound,
@@ -29,6 +30,7 @@ import type { OrderDetailDto, PaymentStatus } from '@/types/order';
 import { useSellerOrder } from '../hooks';
 import { formatSellerOrderReference } from '../presentation';
 import { OrderDetailSkeleton } from '@/features/orders/components/order-detail-skeleton';
+import { DeliverSaleDialog } from './deliver-sale-dialog';
 import { ShipOrderDialog } from './ship-order-dialog';
 
 const PAYMENT_RECORD_LABELS: Record<PaymentStatus, string> = {
@@ -78,7 +80,7 @@ function buildSaleTimeline(order: OrderDetailDto): readonly TimelineEntry[] {
     entries.push({
       label: 'Delivered',
       timestamp: timeline.deliveredAt,
-      description: 'The buyer confirmed receipt of the item.',
+      description: 'The order was marked as delivered.',
     });
   }
   if (timeline.cancelledAt) {
@@ -108,7 +110,7 @@ function getNoActionMessage(order: OrderDetailDto): string {
   if (order.status === 'shipped') {
     return `Marked as shipped${
       order.timeline.shippedAt ? ` on ${formatDate(order.timeline.shippedAt)}` : ''
-    }. Waiting for the buyer to confirm delivery.`;
+    }. You can mark it as delivered once the buyer receives the item.`;
   }
   if (order.status === 'delivered') {
     return 'This order was delivered. No further action is needed.';
@@ -130,6 +132,7 @@ interface SellerSaleDetailViewProps {
 export function SellerSaleDetailView({ orderId }: SellerSaleDetailViewProps) {
   const saleQuery = useSellerOrder(orderId);
   const [shipOpen, setShipOpen] = useState(false);
+  const [deliverOpen, setDeliverOpen] = useState(false);
 
   if (saleQuery.isPending) {
     return <OrderDetailSkeleton />;
@@ -446,6 +449,17 @@ export function SellerSaleDetailView({ orderId }: SellerSaleDetailViewProps) {
                     Mark as shipped
                   </Button>
                 </>
+              ) : order.canDeliver ? (
+                <>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
+                    This order has been shipped. Mark it as delivered once the buyer has received
+                    the item.
+                  </p>
+                  <Button type="button" onClick={() => setDeliverOpen(true)} className="w-full">
+                    <PackageCheck aria-hidden="true" />
+                    Mark as delivered
+                  </Button>
+                </>
               ) : (
                 <p className="text-xs leading-relaxed text-muted-foreground">
                   {getNoActionMessage(order)}
@@ -485,6 +499,12 @@ export function SellerSaleDetailView({ orderId }: SellerSaleDetailViewProps) {
       <ShipOrderDialog
         open={shipOpen}
         onOpenChange={setShipOpen}
+        orderId={order.id}
+        listingTitle={itemTitle}
+      />
+      <DeliverSaleDialog
+        open={deliverOpen}
+        onOpenChange={setDeliverOpen}
         orderId={order.id}
         listingTitle={itemTitle}
       />

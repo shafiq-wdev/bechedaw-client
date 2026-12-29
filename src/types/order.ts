@@ -73,6 +73,7 @@ export interface SellerOrderSummaryDto {
   readonly status: OrderStatus;
   readonly paymentStatus: OrderPaymentStatus;
   readonly canShip: boolean;
+  readonly canDeliver: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;
 }

@@ -1,5 +1,6 @@
 import { apiClient } from '@/lib/api/client';
 import type { PaginationMeta } from '@/types/common';
+import type { SellerDashboardOverviewDto } from '@/types/dashboard';
 import type {
   CreateListingInput,
   ListSellerListingsQuery,
@@ -30,6 +31,16 @@ function fallbackMeta(
     total,
     totalPages: total === 0 ? 0 : Math.ceil(total / resolvedLimit),
   };
+}
+
+/** Load the approved seller's dashboard metrics, recent orders and monthly sales. */
+export async function getSellerDashboardOverview(
+  signal?: AbortSignal,
+): Promise<SellerDashboardOverviewDto> {
+  const response = await apiClient.get<SellerDashboardOverviewDto>('/dashboard/seller/overview', {
+    signal,
+  });
+  return response.data;
 }
 
 /** List the approved seller's own listings with server-side filters and paging. */
@@ -134,6 +145,14 @@ export async function shipSellerOrder(orderId: string, note?: string): Promise<O
   const response = await apiClient.patch<OrderDetailDto, unknown, typeof body>(
     `/seller/orders/${encodeURIComponent(orderId)}/ship`,
     body,
+  );
+  return response.data;
+}
+
+/** Mark a shipped, paid sale as delivered. */
+export async function deliverSellerOrder(orderId: string): Promise<OrderDetailDto> {
+  const response = await apiClient.patch<OrderDetailDto, unknown, undefined>(
+    `/seller/orders/${encodeURIComponent(orderId)}/deliver`,
   );
   return response.data;
 }

@@ -5,7 +5,6 @@ import type { LucideIcon } from 'lucide-react';
 import {
   ArrowRight,
   BarChart3,
-  Clock3,
   PackageSearch,
   Plus,
   ReceiptText,
@@ -22,9 +21,8 @@ import { DashboardPageHeader } from '@/features/dashboard/components/dashboard-p
 import { OrderStatusBadge, PaymentStatusBadge } from '@/features/orders/components/order-badges';
 import { useMyProfile } from '@/features/users/hooks';
 import { formatCurrency, formatDate } from '@/lib/utils/format';
-import { useSellerListings, useSellerOrders } from '../hooks';
+import { useSellerDashboardOverview } from '../hooks';
 import { formatSellerOrderReference } from '../presentation';
-import { SellerListingStatusBadge } from './listing-status-badge';
 
 interface MetricCardProps {
   readonly label: string;
@@ -86,31 +84,50 @@ function RecentRowsSkeleton() {
   );
 }
 
-/** Seller overview built from live listing and sales list endpoints (SD-01). */
+function MonthlySalesSkeleton() {
+  return (
+    <div className="grid gap-4" aria-hidden="true">
+      {Array.from({ length: 4 }, (_, index) => (
+        <div key={index} className="grid gap-2">
+          <div className="flex items-center justify-between gap-3">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-3 w-28" />
+          </div>
+          <Skeleton className="h-2 w-full rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function formatSalesMonth(month: string): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(month);
+  if (match === null) {
+    return month;
+  }
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, 1));
+  return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** Seller overview driven by the seller dashboard overview API (SD-01, SD-03). */
 export function SellerOverview() {
   const profileQuery = useMyProfile();
-  const recentListingsQuery = useSellerListings({ sort: 'newest', page: 1, limit: 5 });
-  const pendingListingsQuery = useSellerListings({
-    status: 'pending',
-    page: 1,
-    limit: 1,
-  });
-  const recentSalesQuery = useSellerOrders({ sort: 'newest', page: 1, limit: 5 });
-  const readyToShipQuery = useSellerOrders({
-    status: 'confirmed',
-    paymentStatus: 'paid',
-    page: 1,
-    limit: 1,
-  });
+  const overviewQuery = useSellerDashboardOverview();
 
   const profile = profileQuery.data;
-  const recentListings = recentListingsQuery.data;
-  const recentSales = recentSalesQuery.data;
+  const overview = overviewQuery.data;
+  const listings = overview?.listings;
+  const monthlySales = overview?.monthlySales;
+  const recentOrders = overview?.recentOrders;
 
-  const listingsTotal = recentListings?.meta.total;
-  const pendingTotal = pendingListingsQuery.data?.meta.total;
-  const salesTotal = recentSales?.meta.total;
-  const readyToShipTotal = readyToShipQuery.data?.meta.total;
+  const totalListings =
+    listings !== undefined
+      ? listings.active + listings.pending + listings.sold + (listings.other ?? 0)
+      : undefined;
+  const maxMonthlyRevenue = Math.max(
+    0,
+    ...(monthlySales ?? []).map((entry) => entry.revenue),
+  );
 
   return (
     <div className="grid gap-7">
@@ -136,186 +153,97 @@ export function SellerOverview() {
         }
       />
 
-      <section aria-label="Seller summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <section
+        aria-label="Seller summary"
+        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      >
         <MetricCard
           label="Total listings"
           icon={PackageSearch}
-          loading={recentListingsQuery.isPending}
-          value={listingsTotal !== undefined ? listingsTotal.toLocaleString('en-US') : null}
+          loading={overviewQuery.isPending}
+          value={totalListings !== undefined ? totalListings.toLocaleString('en-US') : null}
           caption={
-            recentListingsQuery.isError && listingsTotal === undefined
+            overviewQuery.isError && listings === undefined
               ? 'Listings could not be loaded right now.'
-              : listingsTotal === 0
-                ? 'No listings created yet.'
-                : 'Listings across your seller account.'
+              : listings === undefined
+                ? 'Listings across your seller account.'
+                : listings.active +
+                      listings.pending +
+                      listings.sold +
+                      (listings.other ?? 0) ===
+                    0
+                  ? 'No listings created yet.'
+                  : `${listings.active.toLocaleString('en-US')} active · ${listings.pending.toLocaleString('en-US')} pending · ${listings.sold.toLocaleString('en-US')} sold${
+                      listings.other !== undefined && listings.other > 0
+                        ? ` · ${listings.other.toLocaleString('en-US')} other`
+                        : ''
+                    }`
           }
         />
         <MetricCard
-          label="Pending review"
-          icon={Clock3}
-          loading={pendingListingsQuery.isPending}
-          value={pendingTotal !== undefined ? pendingTotal.toLocaleString('en-US') : null}
-          caption={
-            pendingListingsQuery.isError && pendingTotal === undefined
-              ? 'Pending listings could not be loaded right now.'
-              : pendingTotal === 0
-                ? 'Nothing waiting for moderation.'
-                : 'Listings waiting for admin review.'
-          }
-          footnote={
-            pendingTotal !== undefined && pendingTotal > 0
-              ? 'Pending listings are hidden from buyers until approved.'
-              : undefined
-          }
-        />
-        <MetricCard
-          label="Total sales"
+          label="Orders received"
           icon={ReceiptText}
-          loading={recentSalesQuery.isPending}
-          value={salesTotal !== undefined ? salesTotal.toLocaleString('en-US') : null}
-          caption={
-            recentSalesQuery.isError && salesTotal === undefined
-              ? 'Sales could not be loaded right now.'
-              : salesTotal === 0
-                ? 'No orders placed yet.'
-                : 'Orders placed with your shop.'
+          loading={overviewQuery.isPending}
+          value={
+            overview !== undefined ? overview.ordersReceived.toLocaleString('en-US') : null
           }
-        />
-        <MetricCard
-          label="Ready to ship"
-          icon={Truck}
-          loading={readyToShipQuery.isPending}
-          value={readyToShipTotal !== undefined ? readyToShipTotal.toLocaleString('en-US') : null}
           caption={
-            readyToShipQuery.isError && readyToShipTotal === undefined
-              ? 'Ready-to-ship sales could not be loaded right now.'
-              : readyToShipTotal === 0
-                ? 'No paid orders waiting to ship.'
-                : 'Paid orders waiting for you to ship.'
-          }
-          footnote={
-            readyToShipTotal !== undefined && readyToShipTotal > 0
-              ? 'Open My Sales to mark them as shipped.'
-              : undefined
+            overviewQuery.isError && overview === undefined
+              ? 'Orders could not be loaded right now.'
+              : overview === undefined
+                ? 'Orders placed with your shop.'
+                : overview.ordersReceived === 0
+                  ? 'No orders placed yet.'
+                  : 'Orders placed with your shop.'
           }
         />
         <MetricCard
           label="Sales revenue"
           icon={Wallet}
-          value={null}
-          caption="Not available yet."
-          footnote="The seller dashboard summary endpoint isn't available, so revenue isn't estimated from partial order lists."
+          loading={overviewQuery.isPending}
+          value={
+            overview !== undefined ? formatCurrency(overview.salesRevenue, 'BDT') : null
+          }
+          caption={
+            overviewQuery.isError && overview === undefined
+              ? 'Revenue could not be loaded right now.'
+              : overview === undefined
+                ? 'Paid sales across your shop.'
+                : overview.salesRevenue === 0
+                  ? 'No paid sales yet.'
+                  : 'Total paid across your orders.'
+          }
+          footnote="Excludes unpaid, failed and refunded orders."
+        />
+        <MetricCard
+          label="Pending shipments"
+          icon={Truck}
+          loading={overviewQuery.isPending}
+          value={
+            overview !== undefined ? overview.pendingShipments.toLocaleString('en-US') : null
+          }
+          caption={
+            overviewQuery.isError && overview === undefined
+              ? 'Pending shipments could not be loaded right now.'
+              : overview === undefined
+                ? 'Paid orders waiting for you to ship.'
+                : overview.pendingShipments === 0
+                  ? 'No paid orders waiting to ship.'
+                  : 'Paid orders waiting for you to ship.'
+          }
+          footnote={
+            overview !== undefined && overview.pendingShipments > 0
+              ? 'Open My Sales to mark them as shipped.'
+              : undefined
+          }
         />
       </section>
 
-      <Card className="gap-4">
-        <CardHeader>
-          <CardTitle>Sales activity</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Monthly sales counts and revenue trends for your shop.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-start gap-3.5 rounded-2xl border border-dashed border-border bg-secondary/30 p-5 sm:flex-row sm:items-center">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-secondary text-primary">
-              <BarChart3 className="size-5" aria-hidden="true" />
-            </span>
-            <div className="grid gap-1">
-              <p className="font-semibold">Sales analytics aren&apos;t available yet</p>
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                A seller overview summary endpoint isn&apos;t available in the backend yet, so
-                monthly charts and revenue totals can&apos;t be shown. The live counts above come
-                directly from your listings and sales lists.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
         <Card className="gap-4">
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <div>
-              <CardTitle>Recent listings</CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Your latest listings and where they are in moderation.
-              </p>
-            </div>
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/dashboard/seller/listings">
-                View all
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="grid gap-3">
-            {recentListingsQuery.isPending ? (
-              <RecentRowsSkeleton />
-            ) : recentListingsQuery.isError && recentListings === undefined ? (
-              <InlineError
-                title="Recent listings could not be loaded"
-                error={recentListingsQuery.error}
-                onRetry={() => void recentListingsQuery.refetch()}
-              />
-            ) : recentListingsQuery.isError ? (
-              <InlineError
-                title="Recent listings could not be refreshed"
-                error={recentListingsQuery.error}
-                onRetry={() => void recentListingsQuery.refetch()}
-              />
-            ) : recentListings !== undefined && recentListings.data.length === 0 ? (
-              <EmptyState
-                icon={PackageSearch}
-                title="No listings yet"
-                description="Create your first listing. New listings are saved as pending review until an admin approves them."
-                action={
-                  <Button asChild>
-                    <Link href="/dashboard/seller/listings/create">
-                      <Plus aria-hidden="true" />
-                      Add listing
-                    </Link>
-                  </Button>
-                }
-                className="bg-card/60"
-              />
-            ) : recentListings !== undefined ? (
-              <div className="grid gap-3">
-                {recentListings.data.map((listing) => (
-                  <article
-                    key={listing.id}
-                    className="flex items-center gap-3 rounded-2xl border border-border/80 bg-card p-3.5 shadow-soft"
-                  >
-                    <ThumbnailImage
-                      src={listing.coverImage}
-                      alt={listing.title}
-                      className="size-14 rounded-xl"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        href={`/dashboard/seller/listings/${listing.id}/edit`}
-                        className="line-clamp-1 text-sm font-semibold underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                      >
-                        {listing.title}
-                      </Link>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                        {listing.category.name} · {formatCurrency(listing.price, listing.currency)}{' '}
-                        · Updated {formatDate(listing.updatedAt)}
-                      </p>
-                      <div className="mt-1.5">
-                        <SellerListingStatusBadge status={listing.status} />
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : null}
-          </CardContent>
-        </Card>
-
-        <Card className="gap-4">
-          <CardHeader className="flex flex-row items-center justify-between gap-3">
-            <div>
-              <CardTitle>Recent sales</CardTitle>
+              <CardTitle>Recent orders</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">
                 Latest orders buyers placed with your shop.
               </p>
@@ -328,24 +256,24 @@ export function SellerOverview() {
             </Button>
           </CardHeader>
           <CardContent className="grid gap-3">
-            {recentSalesQuery.isPending ? (
+            {overviewQuery.isPending ? (
               <RecentRowsSkeleton />
-            ) : recentSalesQuery.isError && recentSales === undefined ? (
+            ) : overviewQuery.isError && recentOrders === undefined ? (
               <InlineError
-                title="Recent sales could not be loaded"
-                error={recentSalesQuery.error}
-                onRetry={() => void recentSalesQuery.refetch()}
+                title="Recent orders could not be loaded"
+                error={overviewQuery.error}
+                onRetry={() => void overviewQuery.refetch()}
               />
-            ) : recentSalesQuery.isError ? (
+            ) : overviewQuery.isError ? (
               <InlineError
-                title="Recent sales could not be refreshed"
-                error={recentSalesQuery.error}
-                onRetry={() => void recentSalesQuery.refetch()}
+                title="Recent orders could not be refreshed"
+                error={overviewQuery.error}
+                onRetry={() => void overviewQuery.refetch()}
               />
-            ) : recentSales !== undefined && recentSales.data.length === 0 ? (
+            ) : recentOrders !== undefined && recentOrders.length === 0 ? (
               <EmptyState
                 icon={ReceiptText}
-                title="No sales yet"
+                title="No orders yet"
                 description="When a buyer orders one of your listings, it will show up here with payment and fulfilment status."
                 action={
                   <Button asChild variant="outline">
@@ -354,9 +282,9 @@ export function SellerOverview() {
                 }
                 className="bg-card/60"
               />
-            ) : recentSales !== undefined ? (
+            ) : recentOrders !== undefined ? (
               <div className="grid gap-3">
-                {recentSales.data.map((order) => (
+                {recentOrders.map((order) => (
                   <article
                     key={order.id}
                     className="rounded-2xl border border-border/80 bg-card p-4 shadow-soft"
@@ -391,9 +319,78 @@ export function SellerOverview() {
                       {order.canShip ? (
                         <span className="text-xs font-medium text-accent">Ready to ship</span>
                       ) : null}
+                      {order.canDeliver ? (
+                        <span className="text-xs font-medium text-accent">Ready to deliver</span>
+                      ) : null}
                     </div>
                   </article>
                 ))}
+              </div>
+            ) : null}
+          </CardContent>
+        </Card>
+
+        <Card className="gap-4">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="size-4 text-primary" aria-hidden="true" />
+              Monthly sales
+            </CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Paid revenue and order volume across recent months.
+            </p>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            {overviewQuery.isPending ? (
+              <MonthlySalesSkeleton />
+            ) : overviewQuery.isError && monthlySales === undefined ? (
+              <InlineError
+                title="Monthly sales could not be loaded"
+                error={overviewQuery.error}
+                onRetry={() => void overviewQuery.refetch()}
+              />
+            ) : overviewQuery.isError ? (
+              <InlineError
+                title="Monthly sales could not be refreshed"
+                error={overviewQuery.error}
+                onRetry={() => void overviewQuery.refetch()}
+              />
+            ) : monthlySales !== undefined && monthlySales.length === 0 ? (
+              <EmptyState
+                icon={BarChart3}
+                title="No sales activity yet"
+                description="Monthly revenue and order counts will appear here after your first sale."
+                className="bg-card/60"
+              />
+            ) : monthlySales !== undefined ? (
+              <div className="grid gap-4">
+                {monthlySales.map((entry) => {
+                  const width =
+                    maxMonthlyRevenue > 0
+                      ? Math.max(
+                          (entry.revenue / maxMonthlyRevenue) * 100,
+                          entry.revenue > 0 ? 4 : 0,
+                        )
+                      : 0;
+                  return (
+                    <div key={entry.month} className="grid gap-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                        <span className="font-medium">{formatSalesMonth(entry.month)}</span>
+                        <span className="text-muted-foreground">
+                          {entry.orders.toLocaleString('en-US')}{' '}
+                          {entry.orders === 1 ? 'order' : 'orders'} ·{' '}
+                          {formatCurrency(entry.revenue, 'BDT')}
+                        </span>
+                      </div>
+                      <div className="h-2 overflow-hidden rounded-full bg-secondary">
+                        <div
+                          className="h-full rounded-full bg-primary"
+                          style={{ width: `${width}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             ) : null}
           </CardContent>

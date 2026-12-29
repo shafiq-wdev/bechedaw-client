@@ -427,6 +427,11 @@ export function SellerSalesView() {
                     {order.canShip ? (
                       <p className="mt-2 text-xs font-medium text-accent">Paid and ready to ship</p>
                     ) : null}
+                    {order.canDeliver ? (
+                      <p className="mt-2 text-xs font-medium text-accent">
+                        Shipped and ready to mark delivered
+                      </p>
+                    ) : null}
                     <Button asChild variant="outline" size="sm" className="mt-3 w-full">
                       <Link href={`/dashboard/seller/sales/${order.id}`}>
                         View sale

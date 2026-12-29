@@ -19,6 +19,8 @@ import type {
 import {
   createSellerListing,
   deleteSellerListing,
+  deliverSellerOrder,
+  getSellerDashboardOverview,
   getSellerListing,
   getSellerListings,
   getSellerOrder,
@@ -69,6 +71,18 @@ function normalizeSellerOrdersQuery(query: ListSellerOrdersQuery): NormalizedSel
   };
 }
 
+export const sellerDashboardKeys = {
+  all: ['seller', 'dashboard'] as const,
+  overview: () => [...sellerDashboardKeys.all, 'overview'] as const,
+};
+
+export function useSellerDashboardOverview() {
+  return useQuery({
+    queryKey: sellerDashboardKeys.overview(),
+    queryFn: ({ signal }) => getSellerDashboardOverview(signal),
+  });
+}
+
 export const sellerListingKeys = {
   all: ['seller', 'listings'] as const,
   lists: () => [...sellerListingKeys.all, 'list'] as const,
@@ -87,6 +101,7 @@ export const sellerOrderKeys = {
 
 function invalidateSellerListingQueries(queryClient: ReturnType<typeof useQueryClient>): void {
   void queryClient.invalidateQueries({ queryKey: sellerListingKeys.all });
+  void queryClient.invalidateQueries({ queryKey: sellerDashboardKeys.all });
   // Public listing cards and detail pages reflect status/price changes.
   void queryClient.invalidateQueries({ queryKey: listingKeys.all });
 }
@@ -182,6 +197,20 @@ export function useShipSellerOrder() {
     onSuccess: (order: OrderDetailDto) => {
       queryClient.setQueryData(sellerOrderKeys.detail(order.id), order);
       void queryClient.invalidateQueries({ queryKey: sellerOrderKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: sellerDashboardKeys.all });
+    },
+  });
+}
+
+export function useDeliverSellerOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (orderId: string) => deliverSellerOrder(orderId),
+    onSuccess: (order: OrderDetailDto) => {
+      queryClient.setQueryData(sellerOrderKeys.detail(order.id), order);
+      void queryClient.invalidateQueries({ queryKey: sellerOrderKeys.lists() });
+      void queryClient.invalidateQueries({ queryKey: sellerDashboardKeys.all });
     },
   });
 }

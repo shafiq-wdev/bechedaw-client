@@ -1,4 +1,7 @@
+'use client';
+
 import Image from 'next/image';
+import { useState } from 'react';
 import { cn } from '@/lib/utils/cn';
 import { getInitials } from '@/lib/utils/format';
 
@@ -33,8 +36,9 @@ const SIZE_PIXELS: Record<AvatarSize, number> = {
  */
 export function UserAvatar({ name, image, size = 'md', className }: UserAvatarProps) {
   const src = typeof image === 'string' ? image.trim() : '';
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
-  if (src.length > 0) {
+  if (src.length > 0 && failedSrc !== src) {
     return (
       <Image
         src={src}
@@ -47,6 +51,7 @@ export function UserAvatar({ name, image, size = 'md', className }: UserAvatarPr
           SIZE_CLASSES[size],
           className,
         )}
+        onError={() => setFailedSrc(src)}
       />
     );
   }

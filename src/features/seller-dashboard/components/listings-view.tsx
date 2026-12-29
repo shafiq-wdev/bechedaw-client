@@ -308,7 +308,7 @@ export function SellerListingsView() {
                       <TableHead>Status</TableHead>
                       <TableHead>Price</TableHead>
                       <TableHead>Views</TableHead>
-                      <TableHead>Updated</TableHead>
+                      <TableHead>Created</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -350,7 +350,7 @@ export function SellerListingsView() {
                           {listing.views.toLocaleString('en-US')}
                         </TableCell>
                         <TableCell className="text-xs whitespace-nowrap text-muted-foreground">
-                          {formatDate(listing.updatedAt)}
+                          {formatDate(listing.createdAt)}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center justify-end gap-1.5">
@@ -423,8 +423,8 @@ export function SellerListingsView() {
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                       <SellerListingStatusBadge status={listing.status} />
                       <span className="text-xs text-muted-foreground">
-                        {listing.views.toLocaleString('en-US')} views · Updated{' '}
-                        {formatDate(listing.updatedAt)}
+                        {listing.views.toLocaleString('en-US')} views · Created{' '}
+                        {formatDate(listing.createdAt)}
                       </span>
                     </div>
 

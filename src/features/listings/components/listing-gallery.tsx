@@ -22,10 +22,12 @@ export function ListingGallery({ listing }: ListingGalleryProps) {
         ? [listing.coverImage]
         : [];
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
   const safeIndex = Math.min(selectedIndex, Math.max(images.length - 1, 0));
   const activeImage = images[safeIndex];
+  const activeFailed = activeImage !== undefined && failedUrls[activeImage] === true;
 
-  if (images.length === 0 || activeImage === undefined) {
+  if (images.length === 0 || activeImage === undefined || activeFailed) {
     const presentation = getCategoryPresentation(listing.category.name);
     const Icon = presentation.icon;
     return (
@@ -47,7 +49,7 @@ export function ListingGallery({ listing }: ListingGalleryProps) {
           <Icon className="size-20 opacity-80" strokeWidth={1.25} aria-hidden="true" />
           <p className="inline-flex items-center gap-2 text-sm font-medium opacity-80">
             <ImageOff className="size-4" aria-hidden="true" />
-            No photos provided for this listing
+            {activeFailed ? 'Photos unavailable for this listing' : 'No photos provided for this listing'}
           </p>
         </div>
       </div>
@@ -65,6 +67,7 @@ export function ListingGallery({ listing }: ListingGalleryProps) {
           unoptimized
           sizes="(min-width: 1024px) 56vw, 92vw"
           className="object-cover"
+          onError={() => setFailedUrls((current) => ({ ...current, [activeImage]: true }))}
         />
         <Badge className="absolute bottom-3 left-3 bg-primary/90 text-primary-foreground backdrop-blur-sm">
           {safeIndex + 1} / {images.length}
@@ -93,7 +96,21 @@ export function ListingGallery({ listing }: ListingGalleryProps) {
                     : 'border-transparent opacity-80 hover:border-primary/30 hover:opacity-100',
                 )}
               >
-                <Image src={image} alt="" fill unoptimized sizes="160px" className="object-cover" />
+                {failedUrls[image] === true ? (
+                  <span className="flex size-full items-center justify-center bg-muted text-muted-foreground">
+                    <ImageOff className="size-5" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <Image
+                    src={image}
+                    alt=""
+                    fill
+                    unoptimized
+                    sizes="160px"
+                    className="object-cover"
+                    onError={() => setFailedUrls((current) => ({ ...current, [image]: true }))}
+                  />
+                )}
               </button>
             );
           })}
