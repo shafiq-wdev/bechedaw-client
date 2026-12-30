@@ -30,6 +30,7 @@ import { createFormResolver, useAppForm } from '@/lib/forms/use-app-form';
 import { formatCurrency } from '@/lib/utils/format';
 import type { UserRole } from '@/types/auth';
 import type { OrderDetailDto } from '@/types/order';
+import { initiatePayment } from '@/features/payments/api';
 import { checkoutFormSchema, type CheckoutFormInput, type CheckoutFormValues } from '../validation';
 import { useCreateOrder } from '../hooks';
 import { formatOrderReference } from '../presentation';
@@ -76,10 +77,8 @@ const ADDRESS_FIELD_MAP = {
 } as const;
 
 /**
- * Checkout dialog for `POST /orders`. Creates a pending order only; online
- * payment is not connected yet, so the UI says so explicitly. Buyer accounts
- * continue to the order detail page, while approved seller buyers stay in a
- * success state (the seller dashboard is out of scope for this milestone).
+ * Checkout dialog for `POST /orders`. Creates a pending order, initiates
+ * Stripe payment, then redirects the buyer to the payment gateway.
  */
 export function CheckoutDialog({
   open,
@@ -91,7 +90,8 @@ export function CheckoutDialog({
 }: CheckoutDialogProps) {
   const router = useRouter();
   const createOrderMutation = useCreateOrder();
-  const pending = createOrderMutation.isPending;
+  const [redirecting, setRedirecting] = useState(false);
+  const pending = createOrderMutation.isPending || redirecting;
   const [sellerSuccessOrder, setSellerSuccessOrder] = useState<OrderDetailDto | null>(null);
 
   const form = useAppForm<CheckoutFormInput, unknown, CheckoutFormValues>({
@@ -105,6 +105,7 @@ export function CheckoutDialog({
     form.reset(createDefaultValues(buyerName, buyerPhone));
     createOrderMutation.reset();
     setSellerSuccessOrder(null);
+    setRedirecting(false);
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -133,20 +134,38 @@ export function CheckoutDialog({
         },
       });
 
-      if (buyerRole === 'user') {
-        toast.success('Order created', {
-          description: 'The item is reserved for you while payment is pending.',
+      toast.success('Order created', {
+        description: 'Redirecting you to secure payment...',
+      });
+
+      // Initiate payment and redirect to gateway.
+      setRedirecting(true);
+      try {
+        const payment = await initiatePayment(order.id);
+        if (payment.redirectUrl) {
+          window.location.href = payment.redirectUrl;
+          return;
+        }
+        // No redirect URL - fall back to order page
+        toast.info('Payment initiated', {
+          description: 'Your order was created. Please complete payment from the order page.',
         });
         form.reset(createDefaultValues(buyerName, buyerPhone));
         onOpenChange(false);
-        router.push(`/dashboard/user/orders/${order.id}`);
+        router.push(buyerRole === 'seller' ? `/dashboard/seller/purchases/${order.id}` : `/dashboard/user/orders/${order.id}`);
         return;
+      } catch (paymentError) {
+        // Order was created but payment initiation failed - send user to order page to retry
+        toast.error('Payment could not be started', {
+          description: 'Your order was created. You can retry payment from the order page.',
+        });
+        form.reset(createDefaultValues(buyerName, buyerPhone));
+        onOpenChange(false);
+        router.push(buyerRole === 'seller' ? `/dashboard/seller/purchases/${order.id}` : `/dashboard/user/orders/${order.id}`);
+        return;
+      } finally {
+        setRedirecting(false);
       }
-
-      toast.success('Order created', {
-        description: 'The item is reserved for you while payment is pending.',
-      });
-      setSellerSuccessOrder(order);
     } catch (error) {
       applyApiErrorToForm(error, form.setError, {
         fieldMap: ADDRESS_FIELD_MAP,
@@ -178,8 +197,7 @@ export function CheckoutDialog({
               </span>
               <DialogTitle>Order created</DialogTitle>
               <DialogDescription>
-                We reserved {listing.title} for your account. The order is saved with payment
-                pending because online payment is not connected yet.
+                We reserved {listing.title} for your account. Complete payment to confirm the order.
               </DialogDescription>
             </DialogHeader>
 
@@ -200,12 +218,6 @@ export function CheckoutDialog({
               </div>
             </dl>
 
-            <FormAlert
-              variant="info"
-              title="What happens next"
-              message="Online payments aren't available in this build, and the seller purchases page isn't part of this release yet. Keep this order reference handy while the order stays pending."
-            />
-
             <DialogFooter>
               <Button asChild variant="outline">
                 <Link href="/dashboard/seller">Seller dashboard</Link>
@@ -220,8 +232,8 @@ export function CheckoutDialog({
             <DialogHeader>
               <DialogTitle>Checkout</DialogTitle>
               <DialogDescription>
-                Confirm where {listing.title} should be delivered. Placing the order reserves it for
-                you while payment is pending.
+                Confirm where {listing.title} should be delivered. After placing the order, you will
+                be redirected to secure payment.
               </DialogDescription>
             </DialogHeader>
 
@@ -234,8 +246,8 @@ export function CheckoutDialog({
 
             <FormAlert
               variant="info"
-              title="Payment is not collected here"
-              message="Submitting creates an order with payment pending. Online payments aren't connected yet, so no money is taken on this screen."
+              title="Secure online payment"
+              message="After you place the order, you’ll be redirected to Stripe to complete payment securely."
             />
 
             <Form {...form}>
@@ -404,10 +416,10 @@ export function CheckoutDialog({
                           className="animate-spin motion-reduce:animate-none"
                           aria-hidden="true"
                         />
-                        Placing orderâ€¦
+                        {redirecting ? 'Redirecting to payment...' : 'Placing order...'}
                       </>
                     ) : (
-                      'Place order'
+                      'Place order & pay'
                     )}
                   </Button>
                 </DialogFooter>

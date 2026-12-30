@@ -18,9 +18,13 @@ import type {
   PromoteUserInput,
   RejectListingInput,
   UpdateCategoryInput,
+  ListAdminOrdersQuery,
+  ListAdminTransactionsQuery,
+  AdminOrderDto,
 } from '@/types/admin';
 import type { CategoryDto } from '@/types/category';
 import type { PaginationMeta } from '@/types/common';
+import type { OrderPaymentStatus, OrderStatus } from '@/types/order';
 
 export interface AdminUsersResult {
   readonly data: readonly AdminUserSummaryDto[];
@@ -306,4 +310,290 @@ export async function updateAdminCategory(
 /** Delete an empty category. */
 export async function deleteAdminCategory(categoryId: string): Promise<void> {
   await apiClient.delete<void>(`/admin/categories/${encodeURIComponent(categoryId)}`);
+}
+
+/** List admin orders with filtering and search. */
+export async function listAdminOrders(
+  query: ListAdminOrdersQuery = {},
+  signal?: AbortSignal,
+): Promise<{
+  readonly orders: readonly {
+    readonly id: string;
+    readonly orderId: string;
+    readonly buyer: {
+      readonly id: string;
+      readonly name: string;
+      readonly email: string;
+      readonly profileImage: string | null;
+    };
+    readonly seller: {
+      readonly id: string;
+      readonly businessName: string | null;
+      readonly profileImage: string | null;
+    };
+    readonly amount: number;
+    readonly currency: string;
+    readonly status: string;
+    readonly paymentStatus: string;
+    readonly createdAt: string;
+  }[];
+  readonly meta: {
+    readonly page: number;
+    readonly limit: number;
+    readonly total: number;
+    readonly totalPages: number;
+  };
+}> {
+  const response = await apiClient.get<{
+    orders: readonly {
+      readonly id: string;
+      readonly orderId: string;
+      readonly buyer: {
+        readonly id: string;
+        readonly name: string;
+        readonly email: string;
+        readonly profileImage: string | null;
+      };
+      readonly seller: {
+        readonly id: string;
+        readonly businessName: string | null;
+        readonly profileImage: string | null;
+      };
+      readonly amount: number;
+      readonly currency: string;
+      readonly status: string;
+      readonly paymentStatus: string;
+      readonly createdAt: string;
+    }[];
+    meta: {
+      readonly page: number;
+      readonly limit: number;
+      readonly total: number;
+      readonly totalPages: number;
+    };
+  }>('/admin/orders', {
+    query: {
+      q: query.q,
+      status: query.status,
+      paymentStatus: query.paymentStatus,
+      buyerId: query.buyerId,
+      sellerId: query.sellerId,
+      page: query.page,
+      limit: query.limit,
+      sort: query.sort,
+    },
+    signal,
+  });
+
+  return {
+    data: response.data,
+    meta: response.meta ?? {
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+      total: response.data?.length ?? 0,
+      totalPages: 0,
+    },
+  };
+}
+
+/** Get admin order details. */
+export async function getAdminOrder(
+  orderId: string,
+  signal?: AbortSignal,
+): Promise<{
+  readonly id: string;
+  readonly orderId: string;
+  readonly buyer: {
+    readonly id: string;
+    readonly name: string;
+    readonly email: string;
+    readonly profileImage: string | null;
+  };
+  readonly seller: {
+    readonly id: string;
+    readonly businessName: string | null;
+    readonly profileImage: string | null;
+  };
+  readonly listing: {
+    readonly id: string;
+    readonly title: string;
+    readonly image: string | null;
+  };
+  readonly amount: number;
+  readonly currency: string;
+  readonly status: string;
+  readonly paymentStatus: string;
+  readonly shippingAddress: {
+    readonly fullName: string;
+    readonly line1: string;
+    readonly city: string;
+    readonly area?: string | null;
+    readonly postalCode?: string | null;
+    readonly notes?: string | null;
+  };
+  readonly createdAt: string;
+  readonly confirmedAt?: string;
+  readonly shippedAt?: string;
+  readonly deliveredAt?: string;
+  readonly cancelledAt?: string;
+  readonly refundedAt?: string;
+  readonly cancellationReason?: string;
+  readonly refundReason?: string;
+}> {
+  const response = await apiClient.get<{
+    id: string;
+    orderId: string;
+    buyer: {
+      readonly id: string;
+      readonly name: string;
+      readonly email: string;
+      readonly profileImage: string | null;
+    };
+    seller: {
+      readonly id: string;
+      readonly businessName: string | null;
+      readonly profileImage: string | null;
+    };
+    listing: {
+      readonly id: string;
+      readonly title: string;
+      readonly image: string | null;
+    };
+    amount: number;
+    currency: string;
+    status: string;
+    paymentStatus: string;
+    shippingAddress: {
+      readonly fullName: string;
+      readonly line1: string;
+      readonly city: string;
+      readonly area?: string | null;
+      readonly postalCode?: string | null;
+      readonly notes?: string | null;
+    };
+    createdAt: string;
+    confirmedAt?: string;
+    shippedAt?: string;
+    deliveredAt?: string;
+    cancelledAt?: string;
+    refundedAt?: string;
+    cancellationReason?: string;
+    refundReason?: string;
+  }>(`/admin/orders/${encodeURIComponent(orderId)}`, {
+    signal,
+  });
+
+  return response.data;
+}
+
+/** Admin refund handler. */
+export async function adminRefundOrder(
+  orderId: string,
+  input: { reason: string; refundAmount?: number },
+  signal?: AbortSignal,
+): Promise<{
+  readonly id: string;
+  readonly orderId: string;
+  readonly refundStatus: string;
+  readonly refundAmount: number;
+  readonly refundedAt: string;
+}> {
+  const response = await apiClient.patch<{
+    id: string;
+    orderId: string;
+    refundStatus: string;
+    refundAmount: number;
+    refundedAt: string;
+  }>(`/admin/orders/${encodeURIComponent(orderId)}/refund`, {
+    body: input,
+    signal,
+  });
+
+  return response.data;
+}
+
+/** List admin transactions with filtering and search. */
+export async function listAdminTransactions(
+  query: ListAdminTransactionsQuery = {},
+  signal?: AbortSignal,
+): Promise<{
+  readonly transactions: readonly {
+    readonly id: string;
+    readonly transactionId: string;
+    readonly orderId: string;
+    readonly buyer: {
+      readonly id: string;
+      readonly name: string;
+      readonly email: string;
+      readonly profileImage: string | null;
+    };
+    readonly seller: {
+      readonly id: string;
+      readonly businessName: string | null;
+      readonly profileImage: string | null;
+    };
+    readonly amount: number;
+    readonly currency: string;
+    readonly method: string;
+    readonly status: string;
+    readonly createdAt: string;
+  }[];
+  readonly meta: {
+    readonly page: number;
+    readonly limit: number;
+    readonly total: number;
+    readonly totalPages: number;
+  };
+}> {
+  const response = await apiClient.get<{
+    transactions: readonly {
+      readonly id: string;
+      readonly transactionId: string;
+      readonly orderId: string;
+      readonly buyer: {
+        readonly id: string;
+        readonly name: string;
+        readonly email: string;
+        readonly profileImage: string | null;
+      };
+      readonly seller: {
+        readonly id: string;
+        readonly businessName: string | null;
+        readonly profileImage: string | null;
+      };
+      readonly amount: number;
+      readonly currency: string;
+      readonly method: string;
+      readonly status: string;
+      readonly createdAt: string;
+    }[];
+    meta: {
+      readonly page: number;
+      readonly limit: number;
+      readonly total: number;
+      readonly totalPages: number;
+    };
+  }>('/admin/transactions', {
+    query: {
+      q: query.q,
+      status: query.status,
+      method: query.method,
+      buyerId: query.buyerId,
+      sellerId: query.sellerId,
+      page: query.page,
+      limit: query.limit,
+      sort: query.sort,
+    },
+    signal,
+  });
+
+  return {
+    data: response.data,
+    meta: response.meta ?? {
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+      total: response.data?.length ?? 0,
+      totalPages: 0,
+    },
+  };
 }

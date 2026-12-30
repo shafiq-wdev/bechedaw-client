@@ -39,6 +39,9 @@ import {
   getAdminCategories,
   getAdminListing,
   getAdminListings,
+  getAdminOrder,
+  getAdminOrders,
+  adminRefundOrder,
   getAdminSellerDetail,
   getAdminSellers,
   getAdminUser,
@@ -46,6 +49,7 @@ import {
   promoteAdminUser,
   rejectAdminListing,
   updateAdminCategory,
+  listAdminTransactions,
 } from './api';
 
 export interface NormalizedAdminUsersQuery {
@@ -168,6 +172,19 @@ export const adminListingKeys = {
 export const adminCategoryKeys = {
   all: ['admin', 'categories'] as const,
   list: () => [...adminCategoryKeys.all, 'list'] as const,
+};
+
+export const adminOrderKeys = {
+  all: ['admin', 'orders'] as const,
+  lists: () => [...adminOrderKeys.all, 'list'] as const,
+  list: (query: NormalizedAdminOrdersQuery) => [...adminOrderKeys.lists(), query] as const,
+  details: () => [...adminOrderKeys.all, 'detail'] as const,
+  detail: (orderId: string) => [...adminOrderKeys.details(), orderId] as const,
+};
+
+export const adminTransactionKeys = {
+  all: ['admin', 'transactions'] as const,
+  list: () => [...adminTransactionKeys.all, 'list'] as const,
 };
 
 export function useAdminUsers(query: ListAdminUsersQuery = {}) {
@@ -388,10 +405,89 @@ export function useDeleteAdminListing() {
   });
 }
 
+export interface NormalizedAdminOrdersQuery {
+  readonly q?: string;
+  readonly status?: string;
+  readonly paymentStatus?: string;
+  readonly buyerId?: string;
+  readonly sellerId?: string;
+  readonly page: number;
+  readonly limit: number;
+  readonly sort: string;
+}
+
+export interface NormalizedAdminTransactionsQuery {
+  readonly q?: string;
+  readonly status?: string;
+  readonly method?: string;
+  readonly buyerId?: string;
+  readonly sellerId?: string;
+  readonly page: number;
+  readonly limit: number;
+  readonly sort: string;
+}
+
+export function useAdminOrders(query: ListAdminOrdersQuery = {}) {
+  const normalized = normalizeAdminOrdersQuery(query);
+
+  return useQuery({
+    queryKey: adminOrderKeys.list(normalized),
+    queryFn: ({ signal }) => listAdminOrders(normalized, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminOrder(
+  orderId: string,
+  options: { readonly enabled?: boolean } = {},
+) {
+  return useQuery({
+    queryKey: adminOrderKeys.detail(orderId),
+    queryFn: ({ signal }) => getAdminOrder(orderId, signal),
+    enabled: (options.enabled ?? true) && orderId.length > 0,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export interface AdminRefundOrderVariables {
+  readonly orderId: string;
+  readonly input: { readonly reason: string; readonly refundAmount?: number | undefined };
+}
+
+export function useAdminRefundOrder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ orderId, input }: AdminRefundOrderVariables) =>
+      adminRefundOrder(orderId, input),
+    onSuccess: (_result, variables) => {
+      queryClient.setQueriesData(
+        { queryKey: [...adminOrderKeys.details(), variables.orderId] },
+        (current) =>
+          current === undefined
+            ? { id: variables.orderId, refundStatus: 'processing', refundAmount: input.refundAmount, refundedAt: new Date() }
+            : { ...current, refundStatus: 'processing' },
+      );
+      void queryClient.invalidateQueries({ queryKey: adminOrderKeys.lists() });
+    },
+  });
+}
+
 export function useAdminCategories() {
   return useQuery({
     queryKey: adminCategoryKeys.list(),
     queryFn: ({ signal }) => getAdminCategories(signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminTransactions(query: ListAdminTransactionsQuery = {}) {
+  const normalized = normalizeAdminTransactionsQuery(query);
+
+  return useQuery({
+    queryKey: adminTransactionKeys.list(normalized),
+    queryFn: ({ signal }) => listAdminTransactions(normalized, signal),
+    placeholderData: keepPreviousData,
   });
 }
 

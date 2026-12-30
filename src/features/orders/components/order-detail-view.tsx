@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
+import { toast } from 'sonner';
+import { initiatePayment } from '@/features/payments/api';
 import {
   ArrowLeft,
   CalendarClock,
@@ -109,6 +111,10 @@ interface OrderDetailViewProps {
   readonly ordersBasePath?: string;
   /** Label for the link back to the order list. */
   readonly homeLabel?: string;
+  /** If true, shows a toast when payment succeeds (for order detail page). */
+  readonly showPaymentToast?: boolean;
+  /** Callback called when payment succeeds (for parent components). */
+  readonly onPaymentSuccess?: () => void;
 }
 
 /** Buyer order detail with timeline, shipping address, payment info and actions (ORD-04 to ORD-07). */
@@ -116,16 +122,16 @@ export function OrderDetailView({
   orderId,
   ordersBasePath = '/dashboard/user/orders',
   homeLabel = 'Back to orders',
+  showPaymentToast = false,
+  onPaymentSuccess,
 }: OrderDetailViewProps) {
   const normalizedBasePath = ordersBasePath.replace(/\/+$/, '') || '/dashboard/user/orders';
   const orderQuery = useBuyerOrder(orderId);
   const [deliverOpen, setDeliverOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-
-  if (orderQuery.isPending) {
-    return <OrderDetailSkeleton />;
-  }
+  const [paying, setPaying] = useState(false);
+  const [paymentNotified, setPaymentNotified] = useState(false);
 
   if (orderQuery.isError) {
     const notFound = isApiError(orderQuery.error) && orderQuery.error.status === 404;
@@ -148,13 +154,39 @@ export function OrderDetailView({
   }
 
   const order = orderQuery.data;
+  if (!order) {
+    return null;
+  }
   const sellerName = order.seller.businessName?.trim() || 'Marketplace seller';
+
   const snapshot = order.listingSnapshot;
   const itemTitle = snapshot?.title ?? order.listing.title;
   const itemImage = snapshot?.image ?? order.listing.image;
   const itemPrice = snapshot?.price ?? order.amount;
   const timelineEntries = buildTimeline(order);
   const hasActions = order.canDeliver || order.canReview || order.canCancel || order.canPay;
+
+  const handlePayNow = async () => {
+    try {
+      setPaying(true);
+      const payment = await initiatePayment(order.id);
+      if (payment.redirectUrl) {
+        window.location.href = payment.redirectUrl;
+        return;
+      }
+      // No redirect URL - send user to order page to retry
+      toast.warning('Payment initiated', {
+        description: 'Please complete payment from the order page.',
+      });
+      onPaymentSuccess?.();
+    } catch (err: any) {
+      toast.error('Could not start payment', {
+        description: err?.message || 'Please check server connection and try again.',
+      });
+    } finally {
+      setPaying(false);
+    }
+  };
 
   return (
     <div className="grid gap-6">
@@ -498,10 +530,10 @@ export function OrderDetailView({
               ) : null}
 
               {order.canPay ? (
-                <FormAlert variant="info" title="Online payment is not connected yet">
-                  This order is waiting for payment, but online payments are not available in this
-                  build. The order stays pending until payment is supported or you cancel it.
-                </FormAlert>
+                <Button type="button" onClick={handlePayNow} disabled={paying} className="w-full">
+                  <CreditCard aria-hidden="true" />
+                  {paying ? 'Redirecting to payment...' : 'Pay now'}
+                </Button>
               ) : null}
 
               {!hasActions && order.review ? (

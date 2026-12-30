@@ -102,6 +102,19 @@ export function formatAdminCondition(condition: ListingCondition): string {
 export const ADMIN_ORDER_STATUS_LABELS = ORDER_STATUS_LABELS;
 export const ADMIN_ORDER_PAYMENT_LABELS = ORDER_PAYMENT_STATUS_LABELS;
 
+export const ADMIN_TRANSACTION_METHOD_LABELS: Record<string, string> = {
+  card: 'Credit/Debit Card',
+  bank_transfer: 'Bank Transfer',
+  cash: 'Cash',
+  stripe: 'Stripe',
+  refund: 'Refund',
+  other: 'Other',
+};
+
+export function getAdminTransactionMethodLabel(method: string): string {
+  return ADMIN_TRANSACTION_METHOD_LABELS[method] || method;
+}
+
 export const ORDER_STATUS_VARIANTS: Record<OrderStatus, BadgeVariant> = {
   pending: 'warning',
   confirmed: 'accent',

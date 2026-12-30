@@ -1,4 +1,4 @@
-const PAYMENT_PROVIDERS = ['sslcommerz', 'stripe'] as const;
+const PAYMENT_PROVIDERS = ['stripe'] as const;
 
 export type PaymentProvider = (typeof PAYMENT_PROVIDERS)[number];
 

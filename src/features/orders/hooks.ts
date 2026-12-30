@@ -63,6 +63,8 @@ export function useBuyerOrder(orderId: string) {
   });
 }
 
+import { toast } from 'sonner';
+
 export function useCreateOrder() {
   const queryClient = useQueryClient();
 
@@ -74,6 +76,9 @@ export function useCreateOrder() {
       void queryClient.invalidateQueries({ queryKey: dashboardKeys.userOverview() });
       // The listing is now reserved, so public listing queries may be stale.
       void queryClient.invalidateQueries({ queryKey: listingKeys.all });
+      toast.success('Order created', {
+        description: 'Your order has been placed successfully. Complete payment to confirm.',
+      });
     },
   });
 }

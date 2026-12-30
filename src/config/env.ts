@@ -24,7 +24,7 @@ const envSchema = z.object({
   BETTER_AUTH_ISSUER: optionalString,
   BETTER_AUTH_AUDIENCE: optionalString,
 
-  PAYMENT_PROVIDER: z.preprocess(emptyToUndefined, z.enum(['stripe', 'sslcommerz']).optional()),
+  PAYMENT_PROVIDER: z.preprocess(emptyToUndefined, z.enum(['stripe']).optional()),
   STORAGE_PROVIDER: optionalString,
 
   ADMIN_SEED_EMAIL: optionalEmail,
