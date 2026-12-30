@@ -7,7 +7,9 @@ import { BadgeCheck, Star } from 'lucide-react';
  */
 export function HeroArt() {
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[34rem]">
+    <div
+      className="relative mx-auto aspect-square w-full max-w-[34rem] group hover:-translate-y-1 transition-transform"
+    >
       <div
         className="absolute inset-[9%] -rotate-3 rounded-[3rem] bg-secondary"
         aria-hidden="true"

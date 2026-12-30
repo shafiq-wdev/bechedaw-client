@@ -84,7 +84,7 @@ export function OrdersListView({
 }: OrdersListViewProps = {}) {
   const normalizedBasePath = ordersBasePath.replace(/\/+$/, '') || '/dashboard/user/orders';
   const getOrderHref = (orderId: string) => `${normalizedBasePath}/${orderId}`;
-  const [statusFilter, setStatusFilter] = useState<OrderStatus | typeof ALL_VALUE>(ALL_VALUE);
+  const [statusFilter, setStatusFilter] = useState<OrderStatus | typeof ALL_VALUE>('pending');
   const [paymentFilter, setPaymentFilter] = useState<OrderPaymentStatus | typeof ALL_VALUE>(
     ALL_VALUE,
   );

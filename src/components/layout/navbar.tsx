@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { Menu } from 'lucide-react';
 import { BrandLogo } from '@/components/layout/brand-logo';
 import { SearchForm } from '@/components/layout/search-form';
 import { Button } from '@/components/ui/button';
+import { publicNavItems, footerExploreLinks } from '@/config/navigation';
 import {
   Sheet,
   SheetContent,
@@ -15,7 +16,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { publicNavItems } from '@/config/navigation';
 import { cn } from '@/lib/utils/cn';
 
 // Auth controls depend on browser-only public env validation and session
@@ -93,8 +93,7 @@ export function Navbar() {
           </Button>
         </div>
       </div>
-
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+    <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="right" className="w-[92%] max-w-sm gap-0 p-0">
           <SheetHeader className="border-b border-border px-5 py-4 pr-14">
             <BrandLogo onClick={closeMobile} />
